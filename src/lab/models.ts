@@ -72,7 +72,14 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       )
       const tt = Math.min(t % (tMax + 1.2), tMax)
       const pos = v0 * tt + 0.5 * a * tt * tt
-      const v = v0 + a * tt
+      const vNow = v0 + a * tt
+      // 纸带上最后两个计数点只能量出“中间时刻”的速度：若最后一点对应 n，
+      // x_{n+1}−x_{n−1} 的平均速度对应 t=(n−1)countT。读数必须用这个中间时刻，
+      // 不能拿当前 tt 的速度去配过去两点的位移。
+      const dotIndex = Math.floor(tt / countT)
+      const tMid = Math.max(0, (dotIndex - 1) * countT)
+      const vMid = v0 + a * tMid
+      const v = vMid
       const dots = Math.floor(tt / countT) + 1
       // 0.1 s / 0.02 s 这种带零的小数直接 toFixed 会出现 0.10，去掉多余的零更好读
       const numTxt = (x: number) => String(Number(x.toFixed(3)))
@@ -82,9 +89,9 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           : `每个点都标为计数点，计数周期 T = ${numTxt(countT)} s`
       return {
         readings: [
-          R('时间 t', f(tt, 2), 's', undefined, 'accent'),
+          R('当前时刻 t', f(tt, 2), 's', undefined, 'accent'),
           R('位移 s', f(pos, 3), 'm'),
-          R('速度 v', f(v, 3), 'm/s', 'v = v₀ + at'),
+          R('纸带测得 vₙ', f(vMid, 3), 'm/s', `对应中间时刻 t = ${f(tMid, 2)} s`),
           R('加速度 a', f(a, 2), 'm/s²', 'v-t 图线的斜率'),
           dotMode === 'actual'
             ? R('打点周期 T', '0.02', 's', '50 Hz 交流电')
@@ -104,7 +111,7 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           xRange: [0, tMax],
           yRange: [0, Math.max(1, v0 + a * tMax) * 1.12],
           series: [{ pts: [[0, v0], [tMax, v0 + a * tMax]] }],
-          cursor: [tt, v],
+          cursor: [tMid, vMid],
         },
         note:
           dotMode === 'actual'
@@ -113,9 +120,9 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         formula: {
           expr: 'vₙ = (xₙ₊₁ − xₙ₋₁) / (2T)',
           // 分子是前后两点（相距 2T）的距离，不是整段位移
-          sub: `= (${f(v * 2 * countT * 100, 2)} cm ÷ ${numTxt(2 * countT)} s) ≈ ${f(v, 2)} m/s`,
+          sub: `= (${f(vMid * 2 * countT * 100, 2)} cm ÷ ${numTxt(2 * countT)} s) ≈ ${f(vMid, 2)} m/s（对应 t = ${f(tMid, 2)} s）`,
         },
-        g: { pos, v, a, v0, tt, dots, dotEvery, countT, skip },
+        g: { pos, v, vNow, vMid, tMid, a, v0, tt, dots, dotEvery, countT, skip },
       }
     }
 
@@ -123,9 +130,11 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
     case 'cart': {
       const M = num(p, 'M', 0.5)
       const m = num(p, 'm', 0.05)
-      const a = (m * G) / (M + m)
+      // 槽码重力 mg 是“拉力来源”，并不是小车受到的合力：
+      // 真正拉小车的是绳张力 T = Mmg/(M+m)，只有 m ≪ M 时才能近似成 mg。
       const F = m * G
-      const tension = M * a
+      const tension = (M * m * G) / (M + m)
+      const a = tension / M
       const tMax = 2.0
       const tt = Math.min(t % 2.8, tMax)
       const x = 0.5 * a * tt * tt
@@ -134,33 +143,35 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         readings: [
           R('小车质量 M', f(M, 2), 'kg'),
           R('槽码质量 m', f(m, 2), 'kg'),
-          R('合力 F ≈ mg', f(F, 2), 'N', '需满足 m ≪ M', 'accent'),
-          R('加速度 a', f(a, 3), 'm/s²', 'a = F/M'),
-          R('绳张力 T', f(tension, 2), 'N', '略小于 mg'),
-          R('m / M', f(ratio, 2), '', ratio > 0.2 ? '偏大，图线会弯曲' : '近似成立'),
+          R('槽码重力 mg', f(F, 2), 'N', '拉力的来源，不是合力', 'accent'),
+          R('绳张力 T', f(tension, 2), 'N', '小车所受合力'),
+          R('加速度 a', f(a, 3), 'm/s²', 'a = T/M'),
+          R('m / M', f(ratio, 2), '', ratio > 0.2 ? '偏大，T 明显小于 mg' : '近似成立'),
         ],
         chart: {
-          title: exp.chartTitle ?? 'a-F 图像',
-          xLabel: 'F / N',
+          title: exp.chartTitle ?? 'a-F 图像（F 取 mg）',
+          xLabel: 'F = mg / N',
           yLabel: 'a / (m·s⁻²)',
           xRange: [0, 2],
           // M 较小时 a 会超过 4 m/s²，纵轴必须跟着放大，否则数据点跑到图外
           yRange: [0, Math.max(2, (2 / M) * 1.08)],
           series: [
-            { pts: [[0, 0], [2, 2 / M]], label: '理论直线' },
+            { pts: [[0, 0], [2, 2 / M]], label: '理想 F/M', dashed: true },
+            // 横轴 F 取槽码重力 mg，而 m=F/g；实际加速度 a=F/(M+F/g)，是一条向下弯的曲线。
+            { pts: lin(0, 2, 40).map((q): [number, number] => [q, q / (M + q / G)]), label: '实际 a=F/(M+F/g)' },
             { pts: [[F, a]], dots: true, color: '#9a5b4a', label: '本次数据' },
           ],
           cursor: [F, a],
         },
         note:
           ratio > 0.2
-            ? '槽码质量已经不算「远小于」小车质量，绳张力明显小于 mg，a-F 图线会向下弯曲。'
-            : '平衡摩擦力后，槽码重力近似等于小车所受合力；a-F 图线是过原点的直线。',
+            ? '槽码质量已经不算「远小于」小车质量：绳张力 T = Mmg/(M+m) 明显小于 mg，a-F 图线（横轴仍取 mg）会向下弯曲。'
+            : '平衡摩擦力后，绳张力 T 近似等于槽码重力 mg；a-F 图线近似为过原点的直线。m/M 越大力矩偏差越大。',
         formula: {
-          expr: 'a = mg / (M + m)',
-          sub: `= ${f(m, 2)}×9.8 ÷ (${f(M, 2)}+${f(m, 2)}) = ${f(a, 2)} m/s²`,
+          expr: 'a = T/M = mg/(M+m)',
+          sub: `= ${f(m, 2)}×9.8 ÷ (${f(M, 2)}+${f(m, 2)}) = ${f(a, 3)} m/s²；T = ${f(tension, 2)} N`,
         },
-        g: { x, a, F, M, m, ratio, tt },
+        g: { x, a, F, M, m, ratio, tt, tension },
       }
     }
 
@@ -248,8 +259,9 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
     /* ───────── 作用力与反作用力 ───────── */
     case 'reaction': {
       const F = num(p, 'f', 4)
-      const tremor = Math.sin(t * 5.2) * 0.04
-      const a = F + tremor
+      // 两个测力计的示数应严格相等；不要加“抖动”伪噪声，否则学生会以为
+      // 作用力与反作用力可以不等大。真实实验中的小幅波动属于读数误差。
+      const a = F
       return {
         readings: [
           R('A 对 B 的力', f(a, 2), 'N', '方向向右', 'accent'),
@@ -270,9 +282,9 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           ],
           cursor: [t % 6, a],
         },
-        note: '两条图线完全重合：作用力与反作用力总是等大、反向、共线，但分别作用在两个物体上。',
+        note: '两条图线完全重合：作用力与反作用力总是等大、反向、共线，但分别作用在两个物体上。真实读数的小幅波动是测量误差，不代表两个力不相等。',
         formula: { expr: 'F_AB = −F_BA', sub: `大小都是 ${f(a, 2)} N，方向相反` },
-        g: { f: a, tremor },
+        g: { f: a },
       }
     }
 
@@ -288,7 +300,8 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const y = Math.max(0, h - 0.5 * G * tt * tt)
       const vy = G * tt
       const v = Math.hypot(v0, vy)
-      const traj: [number, number][] = lin(0, tEnd, 40).map((q) => [v0 * q, h - 0.5 * G * q * q])
+      // 教材以抛出点为原点、竖直向下为 y 轴，所以轨迹纵坐标是下落距离 ½gt²。
+      const traj: [number, number][] = lin(0, tEnd, 40).map((q) => [v0 * q, 0.5 * G * q * q])
       return {
         readings: [
           R('时间 t', f(tt, 3), 's', undefined, 'accent'),
@@ -303,11 +316,12 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         chart: {
           title: exp.chartTitle ?? '平抛轨迹',
           xLabel: 'x / m',
-          yLabel: 'y / m',
+          yLabel: 'y / m（向下）',
           xRange: [0, Math.max(0.6, v0 * tEnd * 1.08)],
-          yRange: [0, Math.max(0.4, h * 1.08)],
+          // 纵轴反向：0 在顶部、h 在底部，符合“竖直向下为 y 轴”的教材约定。
+          yRange: [Math.max(0.4, h), 0],
           series: [{ pts: traj }],
-          cursor: [x, y],
+          cursor: [x, h - y],
         },
         note: '水平方向做匀速直线运动，竖直方向做自由落体运动；飞行时间只由高度决定。',
         formula: { expr: 'x = v₀t，y = ½gt²', sub: `t = √(2×${f(h, 2)}/9.8) = ${f(tEnd, 3)} s，射程 ${f(v0 * tEnd, 2)} m` },
@@ -402,6 +416,10 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const Cu = num(p, 'C', 100)
       const tau = Rk * Cu * 1e-3
       const tt = t % 6.6
+      // 演示按固定 3 s 切换充电 / 放电。放电的初始电压必须接在“充电 3 s 时
+      // 电容真正的电压”上，不能假设它已经充满到 E，否则曲线会在切换点跳变。
+      const uChargeEnd = E * (1 - Math.exp(-3 / tau))
+      const uHold = uChargeEnd * Math.exp(-3 / tau)
       let u = 0
       let i = 0
       let phase = '充电'
@@ -411,27 +429,30 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         phase = '充电'
       } else if (tt < 6) {
         const td = tt - 3
-        u = E * Math.exp(-td / tau)
-        i = -(E / Rk) * Math.exp(-td / tau)
+        u = uChargeEnd * Math.exp(-td / tau)
+        i = -(uChargeEnd / Rk) * Math.exp(-td / tau)
         phase = '放电'
       } else {
-        u = 0
+        // 开关断开后理想电容保持电荷，电流为零；下一轮开始前才复位。
+        u = uHold
         i = 0
-        phase = '断开'
+        phase = '断开保持'
       }
       const q = Cu * u
-      const ts = lin(0, 6, 48)
+      const ts = lin(0, 6.6, 56)
       const uCurve: [number, number][] = ts.map((q2) => {
         if (q2 <= 3) return [q2, E * (1 - Math.exp(-q2 / tau))]
-        return [q2, E * Math.exp(-(q2 - 3) / tau)]
+        if (q2 <= 6) return [q2, uChargeEnd * Math.exp(-(q2 - 3) / tau)]
+        return [q2, uHold]
       })
       const iCurve: [number, number][] = ts.map((q2) => {
         if (q2 <= 3) return [q2, (E / Rk) * Math.exp(-q2 / tau) * Rk]
-        return [q2, -(E / Rk) * Math.exp(-(q2 - 3) / tau) * Rk]
+        if (q2 <= 6) return [q2, -(uChargeEnd / Rk) * Math.exp(-(q2 - 3) / tau) * Rk]
+        return [q2, 0]
       })
       return {
         readings: [
-          R('状态', phase, '', phase === '充电' ? '开关接充电端' : phase === '放电' ? '开关接放电端' : '等待下一次', 'accent'),
+          R('状态', phase, '', phase === '充电' ? '开关接充电端' : phase === '放电' ? '开关接放电端' : '开关断开，电容保持电荷', 'accent'),
           R('电压 u', f(u, 2), 'V'),
           R('电流 i', f(i, 3), 'mA', i < 0 ? '方向与充电时相反' : ''),
           R('电荷量 q', f(q, 0), 'μC', 'q = Cu'),
@@ -442,7 +463,7 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           title: exp.chartTitle ?? 'u-t 与 i-t 曲线',
           xLabel: 't / s',
           yLabel: 'u / V，iR / V',
-          xRange: [0, 6],
+          xRange: [0, 6.6],
           yRange: [-E * 1.05, E * 1.1],
           series: [
             { pts: uCurve, label: 'u' },
@@ -453,10 +474,10 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         },
         note:
           phase === '充电'
-            ? '充电：电流逐渐减小，电压逐渐升高，最终 u → E、i → 0。'
+            ? '充电：电流逐渐减小，电压逐渐升高，最终 u → E、i → 0。演示固定 3 s 后切换；τ 较大时尚未充满。'
             : phase === '放电'
-              ? '放电：电流反向，电压按指数规律降为零。'
-              : '开关断开，电容器保持不带电，等待下一轮。',
+              ? '放电：电流反向，电压从 3 s 时的实际电压按指数规律下降；演示固定 3 s 后断开。'
+              : '开关断开：理想电容保持断开瞬间的电荷，电流为零；下一轮演示从零重新充电。',
         formula: { expr: 'τ = RC', sub: `${f(Rk, 0)} kΩ × ${f(Cu, 0)} μF = ${f(tau, 2)} s` },
         g: { u, i, q, tau, E, phase: phase === '充电' ? 0 : phase === '放电' ? 1 : 2 },
       }
@@ -589,7 +610,7 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const x2Start = x1Start + v1 * tc + 0.5
       const x1 = before ? x1Start + v1 * tt : x1Start + v1 * tc + v1p * (tt - tc)
       const x2 = before ? x2Start : x2Start + v2p * (tt - tc)
-      const ts = lin(0, 3.4, 34)
+      const ts = lin(0, cycle, 36)
       const p1 = ts.map((q): [number, number] => [q, q < tc ? m1 * v1 : m1 * v1p])
       const p2 = ts.map((q): [number, number] => [q, q < tc ? 0 : m2 * v2p])
       const pT = ts.map((q): [number, number] => [q, q < tc ? pBefore : pAfter])
@@ -608,7 +629,7 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           title: exp.chartTitle ?? '碰撞前后的动量',
           xLabel: 't / s',
           yLabel: 'p / (kg·m·s⁻¹)',
-          xRange: [0, 3.4],
+          xRange: [0, cycle],
           yRange: [yMin, Math.max(0.15, pBefore * 1.25)],
           series: [
             { pts: p1, label: 'p₁' },
@@ -797,28 +818,35 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const pole = str(p, 'pole', 'N')
       const period = 4
       const tt = t % period
-      const pos = -0.25 + 0.55 * Math.sin((2 * Math.PI * tt) / period)
+      // 只在“线圈右侧”来回移动：这样“朝向线圈的磁极”始终是磁铁左端，
+      // 不会出现磁铁穿过线圈后“从哪一端看”的歧义。
+      const posAt = (q: number) => 0.28 + 0.52 * (0.5 - 0.5 * Math.cos((2 * Math.PI * q) / period))
+      const pos = posAt(tt)
       const fluxOf = (x: number) => 1 / (1 + (x / 0.28) ** 2)
-      const flux = fluxOf(pos)
       const dt = 0.01
-      const dFlux = (fluxOf(-0.25 + 0.55 * Math.sin((2 * Math.PI * (tt + dt)) / period)) - fluxOf(-0.25 + 0.55 * Math.sin((2 * Math.PI * (tt - dt)) / period))) / (2 * dt)
-      // 从线圈右端（磁铁一侧）看：N 极靠近、磁通增加时，感应电流逆时针
-      const emf = dFlux * (pole === 'N' ? 1 : -1)
-      // 磁铁在线圈两侧都可能靠近或远离，用磁通变化率判断才可靠
-      const moving = dFlux > 0 ? '靠近线圈' : dFlux < 0 ? '远离线圈' : '瞬间静止'
-      const dir = emf === 0 ? '无' : emf > 0 ? '逆时针' : '顺时针'
+      const mag = fluxOf(pos)
+      const dMag = (fluxOf(posAt(tt + dt)) - fluxOf(posAt(tt - dt))) / (2 * dt)
+      const poleSign = pole === 'N' ? 1 : -1
+      // 规定线圈轴向正方向指向磁铁一侧（+x）。N 极朝向线圈时，线圈处磁场指向 −x，
+      // 所以 Φ = −poleSign·|Φ|；E = −dΦ/dt。
+      const flux = -poleSign * mag
+      const dFlux = -poleSign * dMag
+      const emf = -dFlux
+      const moving = dMag > 0 ? '靠近线圈' : dMag < 0 ? '远离线圈' : '瞬间静止'
+      // 从线圈右端（磁铁一侧）看：感应电流的磁场为 +x 时是逆时针。
+      const dir = Math.abs(emf) < 1e-6 ? '无' : emf > 0 ? '逆时针' : '顺时针'
       const ts = lin(0, period, 60)
-      const fluxCurve: [number, number][] = ts.map((q) => [q, fluxOf(-0.25 + 0.55 * Math.sin((2 * Math.PI * q) / period))])
+      const fluxCurve: [number, number][] = ts.map((q) => [q, -poleSign * fluxOf(posAt(q))])
       const emfCurve: [number, number][] = ts.map((q) => {
-        const a = fluxOf(-0.25 + 0.55 * Math.sin((2 * Math.PI * (q + dt)) / period))
-        const b = fluxOf(-0.25 + 0.55 * Math.sin((2 * Math.PI * (q - dt)) / period))
-        return [q, -((a - b) / (2 * dt)) * 0.6]
+        const a = fluxOf(posAt(q + dt))
+        const b = fluxOf(posAt(q - dt))
+        return [q, (-poleSign * (a - b)) / (2 * dt) * 0.6]
       })
       return {
         readings: [
-          R('磁铁位置', f(pos, 2), 'm', pos > 0 ? '在线圈右侧' : '在线圈左侧'),
-          R('运动方向', moving, '', Math.abs(pos) < 0.25 ? '磁通变化最快' : ''),
-          R('磁通量 Φ', f(flux, 3), '相对值'),
+          R('磁铁位置', f(pos, 2), 'm', '在线圈右侧'),
+          R('运动方向', moving, '', pole === 'N' ? 'N 极朝向线圈' : 'S 极朝向线圈'),
+          R('磁通量 Φ', f(flux, 3), '相对值', pole === 'N' ? 'N 极朝向线圈' : 'S 极朝向线圈'),
           R('ΔΦ/Δt', f(dFlux, 3), '/s', '变化率决定电动势'),
           R('感应电动势', f(Math.abs(emf), 3), '相对值', 'E = −ΔΦ/Δt', 'accent'),
           R('感应电流方向', dir, '', '从线圈右端看'),
@@ -838,10 +866,16 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
         },
         note:
           moving === '靠近线圈'
-            ? '磁铁靠近，磁通量增加，感应电流的磁场与原磁场反向（增反）。'
-            : '磁铁远离，磁通量减少，感应电流的磁场与原磁场同向（减同）。',
+            ? (pole === 'N'
+              ? 'N 极靠近：磁通量增加，感应电流的磁场与原磁场反向（增反），从右端看为逆时针。'
+              : 'S 极靠近：磁通量增加，感应电流的磁场与原磁场反向（增反），从右端看为顺时针。')
+            : moving === '远离线圈'
+              ? (pole === 'N'
+                ? 'N 极远离：磁通量减少，感应电流的磁场与原磁场同向（减同），从右端看为顺时针。'
+                : 'S 极远离：磁通量减少，感应电流的磁场与原磁场同向（减同），从右端看为逆时针。')
+              : '磁铁瞬间静止，磁通量变化率为零，感应电动势为零。',
         formula: { expr: 'E = −ΔΦ/Δt', sub: `|E| ∝ |ΔΦ/Δt| = ${f(Math.abs(dFlux), 3)}` },
-        g: { pos, flux, emf, tt, pole: pole === 'N' ? 1 : -1 },
+        g: { pos, flux, emf, tt, pole: pole === 'N' ? 1 : 0 },
       }
     }
 
@@ -896,36 +930,43 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const th = num(p, 'th', 50)
       const cycle = 12
       const tt = t % cycle
-      const temp = 20 + 60 * (tt < 6 ? tt / 6 : 1 - (tt - 6) / 6)
+      const heating = tt < 6
+      const temp = 20 + 60 * (heating ? tt / 6 : 1 - (tt - 6) / 6)
       const Rth = 10000 * Math.exp(3500 * (1 / (temp + 273.15) - 1 / 298.15))
-      const I = (6 / (Rth + 1000)) * 1000
-      const on = temp >= th
+      // 控制电路：E=6 V，热敏电阻 Rth 与电阻箱 R0 串联，继电器吸合电流取 0.8 mA。
+      // 由设定的温度阈值反推 R0，使“设定温度”真正通过电阻箱实现，而不是直接比较温度。
+      const Ion = 0.8 // mA
+      const RthAtThreshold = 10000 * Math.exp(3500 * (1 / (th + 273.15) - 1 / 298.15))
+      const R0 = Math.max(0, 6 / Ion - RthAtThreshold / 1000) // kΩ
+      const I = (6 / (Rth / 1000 + R0)) // mA
+      const on = heating ? I >= Ion : I >= Ion * 0.96
       const curve: [number, number][] = lin(20, 80, 30).map((q) => [
         q,
         10 * Math.exp(3500 * (1 / (q + 273.15) - 1 / 298.15)),
       ])
       return {
         readings: [
-          R('温度', f(temp, 1), '°C', '加热中', 'accent'),
+          R('温度', f(temp, 1), '°C', heating ? '升温中' : '降温中', 'accent'),
           R('热敏电阻 R', f(Rth / 1000, 2), 'kΩ', 'NTC：温度升高阻值减小'),
-          R('控制电流 I', f(I, 2), 'mA', 'I = E/(R+R₀)'),
+          R('电阻箱 R₀', f(R0, 2), 'kΩ', '由设定温度反推'),
+          R('控制电流 I', f(I, 2), 'mA', '吸合电流 0.80 mA'),
           R('继电器', on ? '吸合' : '释放', '', on ? '控制电路接通工作电路' : '工作电路断开', on ? 'warn' : 'plain'),
           R('小灯泡', on ? '亮' : '灭', '', '由继电器触点控制'),
-          R('设定温度', f(th, 0), '°C', '由电阻箱调定'),
+          R('设定温度', f(th, 0), '°C', '回差约 4% 吸合电流'),
         ],
         chart: {
           title: exp.chartTitle ?? '热敏电阻的阻值-温度曲线',
           xLabel: 'T / °C',
           yLabel: 'R / kΩ',
           xRange: [20, 80],
-          yRange: [0, 12],
+          yRange: [0, 13],
           series: [{ pts: curve }],
           cursor: [temp, Rth / 1000],
           vline: th,
         },
-        note: '温度升高 → 热敏电阻阻值减小 → 控制电流增大 → 继电器吸合 → 灯泡点亮。',
-        formula: { expr: 'R = R₂₅·exp[B(1/T − 1/298.15)]', sub: `T = ${f(temp + 273.15, 1)} K 时 R = ${f(Rth / 1000, 2)} kΩ` },
-        g: { temp, R: Rth, I, on: on ? 1 : 0, th },
+        note: '温度升高 → 热敏电阻阻值减小 → 控制电流增大 → 继电器吸合 → 灯泡点亮；降温时因继电器回差，要略低于吸合电流才释放。R₀ 由设定的温度阈值反推。',
+        formula: { expr: 'I = E/(R + R₀)，R = R₂₅·exp[B(1/T − 1/298.15)]', sub: `T = ${f(temp + 273.15, 1)} K 时 R = ${f(Rth / 1000, 2)} kΩ，I = ${f(I, 2)} mA` },
+        g: { temp, R: Rth, I, on: on ? 1 : 0, th, heating: heating ? 1 : 0, R0, Ion },
       }
     }
 
@@ -937,19 +978,21 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const S0 = 0.2
       const rMax = Math.sqrt(S0 / Math.PI)
       const grow = clamp(t / 1.5, 0, 1)
-      const r = rMax * (1 - Math.exp(-3.4 * grow))
-      const S = Math.PI * r * r
-      // 油膜还在铺展时面积没稳定，此时算出的 d 会偏大；等铺满后再读
+      const rGrow = rMax * (1 - Math.exp(-3.4 * grow))
+      const Sgrow = Math.PI * rGrow * rGrow
+      // 油膜铺满后读数用 S0；画面半径也要用 sqrt(S0/π)，否则读数与椭圆面积差约 7%。
       const settled = grow > 0.985
+      const S = settled ? S0 : Sgrow
+      const r = Math.sqrt(S / Math.PI)
       const dd = settled ? Vpure / S0 : 0
-      const cells = Math.round((settled ? S0 : S) / 1e-4)
+      const cells = Math.round(S / 1e-4)
       const curve: [number, number][] = lin(0.02, 0.5, 30).map((q) => [q, Vpure / q])
       return {
         readings: [
           R('溶液浓度', `1 / ${f(conc, 0)}`, '', '油酸酒精溶液'),
           R('一滴溶液体积', f(Vdrop, 3), 'mL'),
           R('纯油酸体积 V', sci(Vpure), 'm³', '浓度 × 一滴体积', 'accent'),
-          R('油膜面积 S', f(settled ? S0 : S, 3), 'm²', `约 ${cells} 个 1 cm² 小格`),
+          R('油膜面积 S', f(S, 3), 'm²', `约 ${cells} 个 1 cm² 小格（画面网格为示意）`),
           R('分子直径 d', settled ? sci(dd) : '铺展中', settled ? 'm' : '', settled ? 'd = V/S' : '等油膜稳定', 'accent'),
           R('数量级', dd > 0 ? `10${String(Math.floor(Math.log10(dd))).replace('-', '⁻').replace(/\d/g, (ch) => SUP[Number(ch)])}` : '—', 'm', '通常约 10⁻¹⁰ m'),
         ],
@@ -962,11 +1005,11 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           series: [{ pts: curve }],
           cursor: [settled ? S0 : Math.max(S, 0.02), settled ? dd : Vpure / Math.max(S, 0.02)],
         },
-        note: '把油酸分子看成球形并紧密排列，油膜厚度就是分子直径；数量级约 10⁻¹⁰ m。',
+        note: '把油酸分子看成球形并紧密排列，油膜厚度就是分子直径；通常约 10⁻¹⁰ m。参数取极端值时d会偏大，以读数为准，不能把 10⁻¹⁰ m 当作固定答案。',
         formula: settled
           ? { expr: 'd = V / S', sub: `${sci(Vpure)} ÷ ${f(S0, 3)} = ${sci(dd)} m` }
           : { expr: 'd = V / S', sub: '待油膜铺满、面积稳定后再代入' },
-        g: { Vpure, S: settled ? S0 : S, d: dd, r, cells, conc, settled: settled ? 1 : 0 },
+        g: { Vpure, S, d: dd, r, cells, conc, settled: settled ? 1 : 0 },
       }
     }
 
@@ -979,13 +1022,14 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
       const tt = t % cycle
       const V = Vmax - (Vmax - 15) * (0.5 - 0.5 * Math.cos((2 * Math.PI * tt) / cycle))
       const P = (nMol * 8.31 * T) / (V * 1e-6) / 1000
-      const pV = P * V
+      // P 用 kPa、V 用 mL，相乘积的单位是 kPa·mL = 10⁻³ J。
+      const pV = P * V * 1e-3
       const curve: [number, number][] = lin(15, Vmax, 40).map((q) => [q, (nMol * 8.31 * T) / (q * 1e-6) / 1000])
       return {
         readings: [
           R('体积 V', f(V, 1), 'mL'),
           R('压强 p', f(P, 1), 'kPa', 'p = nRT/V', 'accent'),
-          R('pV', f(pV, 0), 'kPa·mL', '等温下应为常数', 'accent'),
+          R('pV', f(pV, 3), 'J', '等温下应为常数（1 kPa·mL = 0.001 J）', 'accent'),
           R('温度 T', f(T, 0), 'K', '保持恒定'),
           R('1/V', f(1000 / V, 3), 'mL⁻¹'),
           R('质量', '一定', '', '密封良好'),
@@ -1000,7 +1044,7 @@ export function labModel(exp: LabExperiment, p: LabParams, t: number): LabModel 
           cursor: [V, P],
         },
         note: '缓慢推拉活塞，气体温度保持不变；p-V 图线是双曲线的一支，pV 乘积基本不变。',
-        formula: { expr: 'pV = C', sub: `${f(P, 1)} kPa × ${f(V, 1)} mL = ${f(pV, 0)} kPa·mL` },
+        formula: { expr: 'pV = C', sub: `${f(P, 1)} kPa × ${f(V, 1)} mL = ${f(pV, 3)} J` },
         g: { V, P, pV, T, Vmax },
       }
     }

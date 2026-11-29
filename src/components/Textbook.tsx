@@ -34,6 +34,8 @@ import {
   ZoomOutIcon,
 } from './icons'
 import { ScreenInk } from './ScreenInk'
+import { PresentTools, type PresentTool } from './PresentTools'
+import { MathText } from './MathText'
 import { useEscape } from './useEscape'
 
 const FAV_KEY = 'chordot.lab.fav'
@@ -98,6 +100,8 @@ export function Textbook({ onClose, initialId, standalone = false }: Props) {
   }
 
   useEscape(true, () => {
+    // 全局放大镜 / 聚光灯自己处理 Esc，别顺手关掉整个实验
+    if (document.documentElement.dataset.presentTool) return
     // 批注层开着时 Esc 先退出批注，不要顺手把整个实验关掉
     if (document.querySelector('.screenink[data-active="true"]')) return
     // 全屏演示时 Esc 先退全屏，第二次才关实验
@@ -141,9 +145,8 @@ export function Textbook({ onClose, initialId, standalone = false }: Props) {
       return true
     }
   })
-  const [focus, setFocus] = useState(
-    () => standalone || window.innerWidth >= 1500,
-  )
+  // 独立窗口先给列表与说明；投影时点「专注」即可铺满。嵌入式宽屏仍默认专注。
+  const [focus, setFocus] = useState(() => !standalone && window.innerWidth >= 1500)
   const [id, setId] = useState<string>(() => {
     const first = initialId && ALL_LAB.some((e) => e.id === initialId) ? initialId : null
     const last = readList(RECENT_KEY)[0]
@@ -334,11 +337,11 @@ export function Textbook({ onClose, initialId, standalone = false }: Props) {
             <button
               className="lab__mode"
               data-active={focus}
-              title={focus ? '退出专注模式，显示列表与说明' : '专注模式：收起列表与说明，放大动画'}
+              title={focus ? '显示实验列表与搜索' : '专注模式：收起列表与说明，放大动画'}
               onClick={() => setFocus((v) => !v)}
             >
               <ExpandIcon size={17} />
-              <span>{focus ? '退出专注' : '专注'}</span>
+              <span>{focus ? '列表与搜索' : '专注'}</span>
             </button>
             <button className="iconbtn" title={standalone ? '关闭窗口' : '关闭（Esc）'} onClick={onClose}>
               <CloseIcon size={16} />
@@ -348,6 +351,15 @@ export function Textbook({ onClose, initialId, standalone = false }: Props) {
 
         <div className="lab__body">
           <aside className="lab__side">
+            {standalone && (
+              <input
+                className="lab__search lab__search--side"
+                placeholder="搜索实验、章节或关键词…"
+                value={query}
+                spellCheck={false}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
             <div className="lab__books">
               {(['全部', '最近', ...BOOK_ORDER] as const).map((b) => (
                 <button
@@ -433,7 +445,6 @@ export function Textbook({ onClose, initialId, standalone = false }: Props) {
             exp={exp}
             fav={fav.includes(exp.id)}
             onFav={() => toggleFav(exp.id)}
-            onClose={onClose}
             standalone={standalone}
             full={full}
             large={large}
@@ -461,7 +472,6 @@ function LabDetail({
   exp,
   fav,
   onFav,
-  onClose,
   standalone = false,
   full = false,
   large = false,
@@ -471,7 +481,6 @@ function LabDetail({
   exp: LabExperiment
   fav: boolean
   onFav: () => void
-  onClose: () => void
   standalone?: boolean
   full?: boolean
   large?: boolean
@@ -503,6 +512,9 @@ function LabDetail({
   const [ink, setInk] = useState(false)
   const [inkHidden, setInkHidden] = useState(false)
   const [inkCount, setInkCount] = useState(0)
+  /** 独立窗口：放大镜 / 聚光灯作用于整个实验室面板（含读数与说明），
+      而不是只放大 760×430 的演示台。 */
+  const [globalTool, setGlobalTool] = useState<PresentTool>(null)
   /** 导出菜单挂在 body 上：右栏会盖住标题栏里的下拉 */
   const [exportAt, setExportAt] = useState<{ x: number; y: number } | null>(null)
   const [busy, setBusy] = useState('')
@@ -898,7 +910,14 @@ ${inkGroup}
   /* 端到端验证用的调试钩子：把时间拨到指定时刻，避免依赖 rAF 的实际帧率 */
   useEffect(() => {
     const w = window as unknown as {
-      __lab?: { id: string; setT: (v: number) => void; getT: () => number; model: () => ReturnType<typeof labModel> }
+      __lab?: {
+        id: string
+        setT: (v: number) => void
+        getT: () => number
+        setParam: (key: string, value: number | string) => void
+        getParams: () => Record<string, number | string>
+        model: () => ReturnType<typeof labModel>
+      }
     }
     w.__lab = {
       id: exp.id,
@@ -907,6 +926,8 @@ ${inkGroup}
         setT(v)
       },
       getT: () => clock.current,
+      setParam: (key: string, value: number | string) => setParams((prev) => ({ ...prev, [key]: value })),
+      getParams: () => params,
       model: () => labModel(exp, params, clock.current),
     }
     return () => {
@@ -976,9 +997,6 @@ ${inkGroup}
               <WindowIcon size={16} />
             </button>
           )}
-          <button className="iconbtn" title={standalone ? '关闭窗口' : '关闭（Esc）'} onClick={onClose}>
-            <CloseIcon size={15} />
-          </button>
         </div>
       </div>
 
@@ -1000,8 +1018,12 @@ ${inkGroup}
               className="lab__stageformula"
               title={`${model.formula.expr}${model.formula.sub ? ` ${model.formula.sub}` : ''}`}
             >
-              <code>{model.formula.expr}</code>
-              {model.formula.sub && <span>{model.formula.sub}</span>}
+              <MathText tex={model.formula.expr} className="lab__formulaexpr" />
+              {model.formula.sub && (
+                <span className="lab__formulasub">
+                  <MathText tex={model.formula.sub} fractions={false} />
+                </span>
+              )}
             </div>
           ) : (
             <span className="lab__hintline">右侧滑杆即时生效，画面与读数同步</span>
@@ -1024,17 +1046,33 @@ ${inkGroup}
             <span className="lab__viewsep" />
             <button
               className="lab__viewbtn"
-              data-active={lens}
-              title="放大镜：跟随指针，放大局部"
-              onClick={toggleLens}
+              data-active={standalone ? globalTool === 'lens' : lens}
+              title={standalone ? '放大镜：跟随指针放大整个实验室（含读数与说明）' : '放大镜：跟随指针，放大局部'}
+              onClick={() => {
+                if (!standalone) {
+                  toggleLens()
+                  return
+                }
+                setLens(false)
+                setSpot(false)
+                setGlobalTool((v) => (v === 'lens' ? null : 'lens'))
+              }}
             >
               <LensIcon size={17} />
             </button>
             <button
               className="lab__viewbtn"
-              data-active={spot}
-              title="聚光灯：压暗四周，只留光圈"
-              onClick={toggleSpot}
+              data-active={standalone ? globalTool === 'spot' : spot}
+              title={standalone ? '聚光灯：压暗整个实验室，只留光圈' : '聚光灯：压暗四周，只留光圈'}
+              onClick={() => {
+                if (!standalone) {
+                  toggleSpot()
+                  return
+                }
+                setLens(false)
+                setSpot(false)
+                setGlobalTool((v) => (v === 'spot' ? null : 'spot'))
+              }}
             >
               <SpotlightIcon size={17} />
             </button>
@@ -1159,7 +1197,7 @@ ${inkGroup}
       <aside className="lab__data" ref={dataRef}>
         <div className="lab__datahead">
           实时数据
-          <span>播放 / 改参数都会同步</span>
+          <span>播放 / 改参数同步 · 理想化演示值</span>
         </div>
         <div className="lab__params">
           {exp.controls
@@ -1244,7 +1282,9 @@ ${inkGroup}
               <div className="lab__formulas">
                 {exp.formulas.map((f) => (
                   <div key={f.expr} className="lab__fcard">
-                    <code>{f.expr}</code>
+                    <div className="lab__fexpr">
+                      <MathText tex={f.expr} display />
+                    </div>
                     <span>{f.note}</span>
                   </div>
                 ))}
@@ -1332,6 +1372,14 @@ ${inkGroup}
 
       {msg && <div className="lab__exportmsg">{msg}</div>}
       {busy && <div className="lab__exportbusy">{busy === 'svg' ? '正在生成 SVG…' : '正在截图…'}</div>}
+
+      {standalone && (
+        <PresentTools
+          tool={globalTool}
+          surface="lab"
+          onClose={() => setGlobalTool(null)}
+        />
+      )}
     </section>
   )
 }

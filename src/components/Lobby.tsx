@@ -33,6 +33,7 @@ export type LobbyQuick =
   | 'lab'
   | 'symbols'
   | 'gallery'
+  | 'tools'
 
 interface Props {
   version: string
@@ -164,6 +165,16 @@ function IconSymbol() {
   )
 }
 
+function IconTools() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="12.5" rx="2" {...S} />
+      <path d="M7 9h3.2M7 12.5h5.4M16.5 9v6" {...S} />
+      <path d="M7 21h10" {...S} />
+    </svg>
+  )
+}
+
 function IconGearTop() {
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
@@ -224,9 +235,10 @@ const MODES: ModeCard[] = [
   { id: 'motion', title: '运动仿真', hint: '单摆 · 弹簧振子 · 抛体', icon: <IconMotion /> },
   { id: 'solid', title: '三维立体', hint: '多面体 · 旋转体 · 刚体物理', icon: <IconSolid /> },
   { id: 'mech', title: '机构装配', hint: '23 种部件 · 10 种连接', icon: <IconMech />, badge: '新' },
-  { id: 'lab', title: '教材实验室', hint: '人教版高中物理实验 + 大屏演示', icon: <IconLab /> },
+  { id: 'lab', title: '教材实验室', hint: '实验 + 模型（独立窗口）', icon: <IconLab /> },
   { id: 'symbols', title: '符号实验室', hint: '拖符号拼公式（独立窗口）', icon: <IconSymbol /> },
-  { id: 'gallery', title: '模板库', hint: '现成课件一键套用', icon: <IconTemplates /> },
+  { id: 'gallery', title: '模板库', hint: '现成课件（独立窗口）', icon: <IconTemplates /> },
+  { id: 'tools', title: '教学小工具', hint: '计算器 · 计时 · 点名（独立窗口）', icon: <IconTools />, badge: '新' },
 ]
 
 function RecentRow({ file, onOpen }: { file: RecentFileMeta; onOpen: (p: string) => void }) {
@@ -447,7 +459,7 @@ export function Lobby({
         <section className="lobby__modes" aria-label="选择模式">
           <div className="lobby__modeshead">
             <h2>选择模式</h2>
-            <p>每个模式都会开一张新的工作台；已有课件请从「最近课件」打开。</p>
+            <p>前五个模式会替换当前画布；教材、模板、符号、小工具会另开独立窗口。</p>
           </div>
           <div className="lobby__modegrid">
             {MODES.map((m) => (

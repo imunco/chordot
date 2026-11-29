@@ -219,9 +219,12 @@ function TrackStage({ m, t }: { m: LabModel; t: number }) {
 }
 
 function CartStage({ m }: { m: LabModel }) {
-  const { x, a, F, M, m: mm, ratio } = m.g
-  const px = 112 + Math.min(x, 3.2) * 150
-  const weightY = 325 + Math.min(x, 3.2) * 16
+  const { x, a, tension, M, m: mm, ratio } = m.g
+  // 按 2 s 内的最大位移定标，极端质量比时小车不会被“夹”在半路。
+  const xCap = Math.max(0.5, 0.5 * Math.max(0.05, a) * 4)
+  const frac = Math.min(1, x / xCap)
+  const px = 130 + frac * 460
+  const weightY = 325 + frac * 38
   return (
     <g>
       <Txt x={380} y={34} text="小车 + 槽码：平衡摩擦力后研究 a 与 F、M 的关系" size={12.5} color={INK} bold />
@@ -240,8 +243,8 @@ function CartStage({ m }: { m: LabModel }) {
       <circle cx={px + 18} cy={302} r={4.6} fill="#5c5a56" />
       <Txt x={px} y={288} text="M" size={11} color={INK} bold />
 
-      <Arrow x1={px + 32} y1={282} x2={px + 32 + Math.min(64, F * 18)} y2={282} color={WARN} />
-      <Tag x={px + 40} y={276} text={`F ≈ mg = ${F.toFixed(2)} N`} color={WARN} anchor="start" />
+      <Arrow x1={px + 32} y1={282} x2={px + 32 + Math.min(64, tension * 18)} y2={282} color={WARN} />
+      <Tag x={px + 40} y={276} text={`T = ${tension.toFixed(2)} N`} color={WARN} anchor="start" />
 
       {/* 滑轮 + 细绳 */}
       <line x1={px + 32} y1={284} x2={642} y2={284} stroke={INK} strokeWidth={1} opacity={0.75} />
@@ -334,7 +337,8 @@ function SpringStage({ m }: { m: LabModel }) {
 function VectorsStage({ m, t }: { m: LabModel; t: number }) {
   const { f1, f2, ang, F, phi } = m.g
   const O = { x: 356, y: 348 }
-  const s = 54
+  // 比例尺随分力总和收缩，最大参数（6 N + 6 N）时合力箭头也不会冲出视口。
+  const s = Math.min(54, 300 / Math.max(1.5, f1 + f2))
   const rad = (ang * Math.PI) / 180
   const p1 = { x: O.x + f1 * s, y: O.y }
   const p2 = { x: O.x + f2 * s * Math.cos(rad), y: O.y - f2 * s * Math.sin(rad) }
@@ -537,7 +541,8 @@ function CircularStage({ m }: { m: LabModel }) {
   const { th, F, v, T, r, w } = m.g
   const cx = 372
   const cy = 212
-  const R = 150
+  // 圆的画面半径随参数 r 变化，避免“r 滑杆变了、圆不变”的误导。
+  const R = 300 * r
   const bx = cx + R * Math.cos(th)
   const by = cy - R * Math.sin(th)
   const tx = -Math.sin(th)
@@ -618,7 +623,7 @@ function FallStage({ m }: { m: LabModel }) {
 
       {/* 纸带 + 重锤 */}
       <rect x={244} y={top - 12} width={10} height={wy - top + 12} fill="#ffffff" stroke={LINE} strokeWidth={0.8} />
-      {Array.from({ length: Math.floor((h - y) / 0.02) + 1 }, (_, i) => {
+      {Array.from({ length: Math.floor(Math.sqrt((2 * Math.max(0, h - y)) / 9.8) / 0.02) + 1 }, (_, i) => {
         const yy = top + 0.5 * 9.8 * (i * 0.02) ** 2 * sc
         return yy < wy && <circle key={i} cx={249} cy={yy} r={1.4} fill={INK} opacity={0.5} />
       })}
@@ -655,6 +660,7 @@ function RCStage({ m, t }: { m: LabModel; t: number }) {
   const { u, i, phase, tau } = m.g
   const charging = phase === 0
   const discharging = phase === 1
+  const open = phase === 2
   const level = Math.max(0, Math.min(1, u / Math.max(0.001, m.g.E ?? 6)))
   // 充电：电池 → 左触点 → 开关 → R → 电容 → 电流表 → 电池
   // 放电：电容 → R → 开关 → 右触点 → 回电容下极板
@@ -676,7 +682,7 @@ function RCStage({ m, t }: { m: LabModel; t: number }) {
         d={charging ? chargePath : dischargePath}
         color={INK}
         offset={t * 26}
-        opacity={Math.min(0.85, 0.2 + Math.abs(i) * 0.5)}
+        opacity={open ? 0 : Math.min(0.85, 0.2 + Math.abs(i) * 0.5)}
       />
 
       {/* 电源 */}
@@ -693,11 +699,12 @@ function RCStage({ m, t }: { m: LabModel; t: number }) {
       <line
         x1={300}
         y1={130}
-        x2={charging ? 266 : 334}
-        y2={102}
+        x2={open ? 300 : charging ? 266 : 334}
+        y2={open ? 130 : 102}
         stroke={WARN}
         strokeWidth={2.4}
         strokeLinecap="round"
+        opacity={open ? 0 : 1}
       />
       <Txt x={252} y={94} text="充" size={9} color={SOFT} />
       <Txt x={344} y={94} text="放" size={9} color={SOFT} />
@@ -725,7 +732,7 @@ function RCStage({ m, t }: { m: LabModel; t: number }) {
       <Arrow x1={670} y1={charging ? 268 : 292} x2={670} y2={charging ? 292 : 268} color={WARN} width={1.6} />
       <Txt x={678} y={284} text="i" size={9} color={WARN} anchor="start" />
 
-      <Tag x={200} y={200} text={charging ? '充电中' : discharging ? '放电中' : '断开'} color={charging ? WARN : discharging ? '#4a6b8a' : SOFT} bold />
+      <Tag x={200} y={200} text={charging ? '充电中' : discharging ? '放电中' : '断开保持'} color={charging ? WARN : discharging ? '#4a6b8a' : SOFT} bold />
       <Tag x={200} y={228} text={`τ = ${tau.toFixed(2)} s`} color={SOFT} />
       <Tag x={470} y={72} text={`u = ${u.toFixed(2)} V，i = ${i.toFixed(2)} mA`} color={INK} />
       <Txt x={380} y={404} text="充电：电流减小、电压升高；放电：电流反向、电压降低" size={10} color={SOFT} />
@@ -739,9 +746,10 @@ function ResistivityStage({ m, t }: { m: LabModel; t: number }) {
   const { L, d, R, U, rho } = m.g
   const x1 = 120
   const x2 = x1 + L * 380
-  // 电压表接在金属丝两端（电流表外接法），抽头随丝长移动
-  const xa = x1 + 0.18 * (x2 - x1)
-  const xb = x1 + 0.82 * (x2 - x1)
+  // 电压表必须接在整段被测金属丝的两端，读数 U 才与 R = U/I、L 对应。
+  // 原先把抽头放在 18% / 82% 处，画的是一小段电压，却拿全长 L 算电阻率。
+  const xa = x1
+  const xb = x2
   const xm = (xa + xb) / 2
   return (
     <g>
@@ -757,7 +765,7 @@ function ResistivityStage({ m, t }: { m: LabModel; t: number }) {
       <g>
         <rect x={540} y={64} width={44} height={72} rx={5} fill="#f2f0ec" stroke={INK} strokeWidth={1.1} />
         <rect x={584} y={86} width={54} height={28} rx={4} fill="#ffffff" stroke={INK} strokeWidth={1.1} />
-        <g transform={`rotate(${(t * 90) % 360} 611 100)`}>
+        <g transform={`rotate(${((d - 0.2) / 0.8) * 720} 611 100)`}>
           <circle cx={611} cy={100} r={13} fill="#e8e4dd" stroke={INK} strokeWidth={1} />
           <line x1={611} y1={87} x2={611} y2={100} stroke={INK} strokeWidth={1.4} />
         </g>
@@ -891,8 +899,9 @@ function MultimeterStage({ m }: { m: LabModel }) {
       <path d="M 414 364 C 426 382, 434 390, 444 394" fill="none" stroke="#3a3a38" strokeWidth={2.2} />
       <circle cx={472} cy={388} r={2.4} fill="#9a5b4a" />
       <circle cx={444} cy={394} r={2.4} fill="#3a3a38" />
-      <Txt x={480} y={386} text="红表笔 +" size={8} color="#9a5b4a" anchor="start" />
-      <Txt x={406} y={404} text="黑表笔 −" size={8} color="#3a3a38" anchor="end" />
+      <Txt x={480} y={386} text="红表笔（欧姆挡接内部电源 −）" size={8} color="#9a5b4a" anchor="start" />
+      <Txt x={406} y={404} text="黑表笔（欧姆挡接内部电源 +）" size={8} color="#3a3a38" anchor="end" />
+      <Txt x={380} y={420} text="欧姆挡内部电源极性与电压挡的红 + / 黑 − 相反" size={8} color={SOFT} />
 
       <Tag x={150} y={86} text={`中值 ${mid.toFixed(0)} Ω`} color={SOFT} anchor="start" />
     </g>
@@ -929,11 +938,13 @@ function EMFStage({ m }: { m: LabModel }) {
       <Txt x={640} y={216} text="A" size={11} color={INK} bold />
       <Txt x={640} y={230} text={`${I.toFixed(2)} A`} size={7.5} color={SOFT} mono />
 
-      {/* 电压表并联在电池两端 */}
-      <path d="M130 260 L130 280 L220 280 L220 320" fill="none" stroke={LINE} strokeWidth={1.4} />
-      <circle cx={220} cy={280} r={22} fill="#fff" stroke={INK} strokeWidth={1.2} />
-      <Txt x={220} y={276} text="V" size={11} color={INK} bold />
-      <Txt x={220} y={290} text={`${U.toFixed(2)} V`} size={7.5} color={SOFT} mono />
+      {/* 电压表跨接在电池两端：上接点取电池上方节点，下接点取电池下方节点，
+          不能把两个表笔都接在电池下方的同一段导线上（那样电压表被短路）。 */}
+      <path d="M130 200 L180 200 L180 270 L208 270" fill="none" stroke={LINE} strokeWidth={1.4} />
+      <path d="M252 270 L300 270 L300 320 L130 320" fill="none" stroke={LINE} strokeWidth={1.4} />
+      <circle cx={230} cy={270} r={22} fill="#fff" stroke={INK} strokeWidth={1.2} />
+      <Txt x={230} y={266} text="V" size={11} color={INK} bold />
+      <Txt x={230} y={280} text={`${U.toFixed(2)} V`} size={7.5} color={SOFT} mono />
 
       <Txt x={300} y={190} text="改变 R，读多组 U、I" size={10} color={SOFT} anchor="start" />
       <Txt x={300} y={208} text="作 U-I 图：截距 E，斜率 r" size={10} color={SOFT} anchor="start" />
@@ -946,9 +957,11 @@ function EMFStage({ m }: { m: LabModel }) {
 
 function CollisionStage({ m }: { m: LabModel }) {
   const { x1, x2, v1, v2, pBefore, pAfter, tt, tc, elastic } = m.g
-  // 极端质量比时滑块可能冲出导轨，绘制时夹在导轨范围内（数据仍按真实速度算）
-  const px1 = 380 + Math.max(-2.1, Math.min(2.35, x1)) * 130
-  const px2 = 380 + Math.max(-2.1, Math.min(2.35, x2)) * 130
+  // 极端质量比时滑块会跑得很远；按最大位移动态缩放，而不是静默夹在导轨尽头。
+  const extent = Math.max(2.4, Math.abs(x1), Math.abs(x2))
+  const sc = Math.min(130, 520 / extent)
+  const px1 = 380 + x1 * sc
+  const px2 = 380 + x2 * sc
   const hit = Math.abs(tt - tc) < 0.22
   return (
     <g>
@@ -1161,7 +1174,9 @@ function PendulumStage({ m, t }: { m: LabModel; t: number }) {
     <g>
       <Txt x={380} y={30} text="单摆：摆角小于 5° 时做简谐运动" size={12.5} color={INK} bold />
       <rect x={320} y={62} width={120} height={9} rx={3} fill="#e2ded8" stroke={LINE} strokeWidth={0.8} />
-      <line x1={px} y1={py} x2={bx} y2={by} stroke={INK} strokeWidth={1.2} />
+      {/* 细线画到摆球上缘，L 则量到球心；虚线标出球半径。 */}
+      <line x1={px} y1={py} x2={bx - 13 * Math.sin(th)} y2={by - 13 * Math.cos(th)} stroke={INK} strokeWidth={1.2} />
+      <line x1={bx - 13 * Math.sin(th)} y1={by - 13 * Math.cos(th)} x2={bx} y2={by} stroke={SOFT} strokeWidth={0.8} strokeDasharray="2 2" />
       <circle cx={px} cy={py} r={3.5} fill={INK} />
 
       {/* 摆动轨迹：半径与最大摆角都跟着参数走 */}
@@ -1311,8 +1326,9 @@ function InterferenceStage({ m, t }: { m: LabModel; t: number }) {
   const slitY1 = 190
   const slitY2 = 250
   const waves: { r: number; y: number; o: number }[] = []
+  const wlScale = lam / 550
   for (let k = 0; k < 8; k++) {
-    const rr = ((t * 85 + k * 30) % 430) + 10
+    const rr = ((t * 85 + k * 30 * wlScale) % 430) + 10
     waves.push({ r: rr, y: slitY1, o: 0.3 * (1 - rr / 450) })
     waves.push({ r: rr, y: slitY2, o: 0.3 * (1 - rr / 450) })
   }
@@ -1362,7 +1378,7 @@ function InterferenceStage({ m, t }: { m: LabModel; t: number }) {
       <Tag x={150} y={110} text={`d = ${d.toFixed(2)} mm`} color={INK} anchor="start" />
       <Tag x={150} y={138} text={`L = ${L.toFixed(2)} m`} color={INK} anchor="start" />
       <Tag x={150} y={166} text={`Δx = Lλ/d`} color={SOFT} anchor="start" />
-      <Txt x={380} y={420} text="单缝与双缝必须平行；用测量头测 n 条亮纹总间距 a，Δx = a/(n−1)" size={10} color={SOFT} />
+      <Txt x={380} y={420} text="光路与波前为示意；单缝与双缝必须平行，用测量头测 n 条亮纹总间距 a，Δx = a/(n−1)" size={10} color={SOFT} />
     </g>
   )
 }
@@ -1442,6 +1458,9 @@ function TransformerStage({ m, t }: { m: LabModel; t: number }) {
   const { n1, n2, U1, U2, I1, I2 } = m.g
   const core = '#e6e2da'
   const fluxPhase = (t * 2) % 1
+  // 匝数图随参数变化（同一比例尺），默认 400:200 画成 8:4，能看出 2:1。
+  const turns1 = Math.max(4, Math.min(12, Math.round(n1 / 50)))
+  const turns2 = Math.max(3, Math.min(12, Math.round(n2 / 50)))
   return (
     <g>
       <Txt x={380} y={30} text="原线圈接交流电，铁芯中的交变磁通在副线圈产生感应电动势" size={11.5} color={INK} bold />
@@ -1468,11 +1487,11 @@ function TransformerStage({ m, t }: { m: LabModel; t: number }) {
       })}
 
       {/* 线圈 */}
-      {Array.from({ length: 8 }, (_, i) => (
-        <ellipse key={`l${i}`} cx={333} cy={130 + i * 22} rx={24} ry={9} fill="none" stroke={INK} strokeWidth={1.5} />
+      {Array.from({ length: turns1 }, (_, i) => (
+        <ellipse key={`l${i}`} cx={333} cy={130 + i * (160 / Math.max(1, turns1 - 1))} rx={24} ry={9} fill="none" stroke={INK} strokeWidth={1.5} />
       ))}
-      {Array.from({ length: 4 }, (_, i) => (
-        <ellipse key={`r${i}`} cx={467} cy={150 + i * 30} rx={24} ry={9} fill="none" stroke="#4a6b8a" strokeWidth={1.5} />
+      {Array.from({ length: turns2 }, (_, i) => (
+        <ellipse key={`r${i}`} cx={467} cy={130 + i * (160 / Math.max(1, turns2 - 1))} rx={24} ry={9} fill="none" stroke="#4a6b8a" strokeWidth={1.5} />
       ))}
       <Txt x={290} y={120} text={`n₁ = ${n1}`} size={9} color={INK} anchor="end" mono />
       <Txt x={510} y={140} text={`n₂ = ${n2}`} size={9} color="#4a6b8a" anchor="start" mono />
@@ -1481,7 +1500,7 @@ function TransformerStage({ m, t }: { m: LabModel; t: number }) {
       <circle cx={140} cy={220} r={30} fill="#fff" stroke={INK} strokeWidth={1.2} />
       <path d="M124 220 Q132 208 140 220 T156 220" fill="none" stroke={WARN} strokeWidth={1.6} />
       <Txt x={140} y={266} text={`U₁ = ${U1} V`} size={9} color={SOFT} />
-      <line x1={170} y1={220} x2={310} y2={220} stroke={INK} strokeWidth={1} opacity={0.7} />
+      <path d="M170 220 L170 300 L333 300 L333 292" fill="none" stroke={INK} strokeWidth={1} opacity={0.7} />
       <line x1={140} y1={190} x2={140} y2={120} stroke={INK} strokeWidth={1} opacity={0.7} />
       <path d="M140 120 L333 120 L333 130" fill="none" stroke={INK} strokeWidth={1} opacity={0.7} />
 
@@ -1505,7 +1524,7 @@ function TransformerStage({ m, t }: { m: LabModel; t: number }) {
 /* ───────────────────────── 传感器 ───────────────────────── */
 
 function SensorStage({ m, t }: { m: LabModel; t: number }) {
-  const { temp, R, I, on, th } = m.g
+  const { temp, R, I, on, th, R0 } = m.g
   const glow = on ? 0.85 : 0
   return (
     <g>
@@ -1552,12 +1571,14 @@ function SensorStage({ m, t }: { m: LabModel; t: number }) {
 
       {/* 连线：控制电路进控制盒；工作电路从控制盒出来接到灯泡两端 */}
       <path d="M220 196 L220 170 L330 170" fill="none" stroke={LINE} strokeWidth={1.4} />
-      <path d="M150 300 L110 300 L110 170 L330 170" fill="none" stroke={LINE} strokeWidth={1.2} opacity={0.7} />
+      {/* 下引线必须接热敏电阻下端，不能画到烧杯壁上 */}
+      <path d="M219 316 L330 316" fill="none" stroke={LINE} strokeWidth={1.4} />
       <path d="M520 220 L560 220 L560 196 L610 196 L610 216" fill="none" stroke={LINE} strokeWidth={1.4} />
       <path d="M520 245 L580 245 L580 350 L650 350 L650 238 L632 238" fill="none" stroke={LINE} strokeWidth={1.4} />
 
       <Tag x={380} y={110} text={`R = ${(R / 1000).toFixed(2)} kΩ`} color={INK} />
       <Tag x={380} y={138} text={`I = ${I.toFixed(2)} mA`} color={SOFT} />
+      <Tag x={380} y={166} text={`R₀ = ${R0.toFixed(2)} kΩ`} color={SOFT} />
       <Tag x={620} y={110} text={`阈值 ${th.toFixed(0)} °C`} color={WARN} />
       <Txt x={380} y={410} text="NTC 热敏电阻：温度升高，阻值减小，控制电流增大" size={10} color={SOFT} />
     </g>
@@ -1688,7 +1709,7 @@ function GasStage({ m, t }: { m: LabModel; t: number }) {
 
       <Tag x={170} y={110} text={`V = ${V.toFixed(1)} mL`} color={INK} anchor="start" />
       <Tag x={170} y={138} text={`p = ${P.toFixed(1)} kPa`} color={WARN} anchor="start" bold />
-      <Tag x={400} y={110} text={`pV = ${pV.toFixed(0)} kPa·mL`} color={INK} anchor="start" />
+      <Tag x={400} y={110} text={`pV = ${pV.toFixed(3)} J`} color={INK} anchor="start" />
       <Tag x={400} y={138} text={`T = ${T.toFixed(0)} K`} color={SOFT} anchor="start" />
       <Txt x={380} y={330} text="p-V 图线是双曲线的一支；改作 p-1/V 图，得到过原点的直线" size={10} color={SOFT} />
       <Txt x={380} y={412} text="手不要握住注射器的气体部分；推拉要慢，读数稳定后再记录" size={10} color={SOFT} />

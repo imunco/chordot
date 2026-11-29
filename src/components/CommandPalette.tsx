@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEscape } from './useEscape'
+import { useFocusTrap } from './useFocusTrap'
 
 export interface PaletteItem {
   id: string
@@ -16,6 +18,9 @@ export function CommandPalette({ items, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useEscape(true, onClose)
+  useFocusTrap(true, panelRef)
 
   const list = useMemo(() => {
     const key = query.trim().toLowerCase()
@@ -42,7 +47,7 @@ export function CommandPalette({ items, onClose }: Props) {
   return (
     <>
       <div className="palette__scrim" onPointerDown={onClose} />
-      <div className="palette" role="dialog" aria-label="命令面板">
+      <div className="palette" ref={panelRef} role="dialog" aria-label="命令面板">
         <input
           ref={inputRef}
           className="palette__input"

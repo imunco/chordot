@@ -70,6 +70,7 @@ interface Props {
       | 'mech-rocket'
       | 'mech-magnet'
       | 'symbols'
+      | 'tools'
       | 'textbook'
       | 'textbook-window'
       | 'clear'
@@ -145,6 +146,8 @@ function DockButton({
 export function Toolbar(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  /** 「示例与预设」默认折叠：主菜单只保留高频入口，避免一屏几十项 */
+  const [examplesOpen, setExamplesOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -153,6 +156,7 @@ export function Toolbar(props: Props) {
       if (!menuRef.current?.contains(e.target as Node)) {
         setMenuOpen(false)
         setExportOpen(false)
+        setExamplesOpen(false)
       }
     }
     document.addEventListener('mousedown', close)
@@ -191,6 +195,7 @@ export function Toolbar(props: Props) {
       | 'mech-rocket'
       | 'mech-magnet'
       | 'symbols'
+      | 'tools'
       | 'textbook'
       | 'textbook-window'
       | 'clear'
@@ -337,19 +342,8 @@ export function Toolbar(props: Props) {
           )}
 
           {menuOpen && (
-            <div className="menu" role="menu">
-              <button className="menu__item" onClick={() => runCommand('textbook')}>
-                教材实验室…
-              </button>
-              <button className="menu__item" onClick={() => runCommand('textbook-window')}>
-                教材实验室（独立窗口）…
-              </button>
-              <button className="menu__item" onClick={() => runCommand('gallery')}>
-                模板库…
-              </button>
-              <button className="menu__item" onClick={() => runCommand('gallery-window')}>
-                模板库（独立窗口）…
-              </button>
+            <div className="menu menu--more" role="menu">
+              <div className="menu__group">文件</div>
               <button className="menu__item" onClick={() => runCommand('open')}>
                 打开…
                 <span className="menu__kbd">Ctrl+O</span>
@@ -362,80 +356,114 @@ export function Toolbar(props: Props) {
                 另存为…
                 <span className="menu__kbd">Ctrl+Shift+S</span>
               </button>
+
               <div className="menu__sep" />
-              <button className="menu__item" onClick={() => runCommand('palette')}>
-                命令面板
-                <span className="menu__kbd">Ctrl+K</span>
+              <div className="menu__group">教学与演示</div>
+              <button className="menu__item" onClick={() => runCommand('textbook')}>
+                教材实验室
+                <span className="menu__hint">实验 + 模型</span>
               </button>
-              <div className="menu__sep" />
-              <button className="menu__item" onClick={() => runCommand('samples')}>
-                示例：斜面受力
-              </button>
-              <button className="menu__item" onClick={() => runCommand('slide')}>
-                示例：斜面下滑
-              </button>
-              <button className="menu__item" onClick={() => runCommand('triangle')}>
-                示例：约束三角形
-              </button>
-              <button className="menu__item" onClick={() => runCommand('conflict')}>
-                示例：约束冲突
-              </button>
-              <button className="menu__item" onClick={() => runCommand('solid')}>
-                示例：正方体（三维）
-              </button>
-              <button className="menu__item" onClick={() => runCommand('pendulum')}>
-                示例：单摆（动力学）
-              </button>
-              <button className="menu__item" onClick={() => runCommand('incline3d')}>
-                示例：三维斜面受力
-              </button>
-              <div className="menu__sep" />
-              <button className="menu__item" onClick={() => runCommand('mech')}>
-                机构装配：弹簧振子（部件 → 连线 → 机构）
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-empty')}>
-                机构装配：空白装配台（23 种部件可选）
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-gear')}>
-                机构装配：齿轮传动
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-crank')}>
-                机构装配：曲柄滑块
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-piston')}>
-                机构装配：液压缸
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-rocket')}>
-                机构装配：火箭推力
-              </button>
-              <button className="menu__item" onClick={() => runCommand('mech-magnet')}>
-                机构装配：磁铁（失重）
+              <button className="menu__item" onClick={() => runCommand('gallery')}>
+                模板库
+                <span className="menu__hint">现成课件</span>
               </button>
               <button className="menu__item" onClick={() => runCommand('symbols')}>
-                符号公式实验室（独立窗口）…
+                符号实验室
+                <span className="menu__hint">独立窗口</span>
               </button>
-              <button className="menu__item" onClick={() => runCommand('clear')}>
-                清空画布
+              <button className="menu__item menu__item--new" onClick={() => runCommand('tools')}>
+                教学小工具
+                <span className="menu__hint">计算器 · 图形 · 计时</span>
               </button>
-              <div className="menu__sep" />
               <button className="menu__item" onClick={() => runCommand('presenter')}>
-                演示者模式（全屏）
+                演示者模式
+                <span className="menu__hint">全屏</span>
               </button>
               <button className="menu__item" onClick={() => runCommand('spotlight')}>
-                聚光灯（全局）
+                聚光灯
+                <span className="menu__hint">全局</span>
               </button>
               <button className="menu__item" onClick={() => runCommand('magnifier')}>
-                放大镜（全局）
+                放大镜
+                <span className="menu__hint">全局</span>
               </button>
+
+              <div className="menu__sep" />
+              <button
+                className="menu__fold"
+                aria-expanded={examplesOpen}
+                onClick={() => setExamplesOpen((v) => !v)}
+              >
+                <span>示例与预设</span>
+                <span className="menu__foldmeta">{examplesOpen ? '收起' : '13 项'}</span>
+                <span className="menu__chev">{examplesOpen ? '▾' : '▸'}</span>
+              </button>
+              {/* 保留旧文案 / DOM（验证脚本按文字点击），视觉上用 hidden 折叠 */}
+              <div className="menu__sub" hidden={!examplesOpen}>
+                <div className="menu__subhead">基础示例</div>
+                <button className="menu__item" onClick={() => runCommand('samples')}>
+                  示例：斜面受力
+                </button>
+                <button className="menu__item" onClick={() => runCommand('slide')}>
+                  示例：斜面下滑
+                </button>
+                <button className="menu__item" onClick={() => runCommand('triangle')}>
+                  示例：约束三角形
+                </button>
+                <button className="menu__item" onClick={() => runCommand('solid')}>
+                  示例：正方体（三维）
+                </button>
+                <button className="menu__item" onClick={() => runCommand('pendulum')}>
+                  示例：单摆（动力学）
+                </button>
+                <button className="menu__item" onClick={() => runCommand('incline3d')}>
+                  示例：三维斜面受力
+                </button>
+                <div className="menu__subhead">机构预设</div>
+                <button className="menu__item" onClick={() => runCommand('mech')}>
+                  机构装配：弹簧振子（部件 → 连线 → 机构）
+                </button>
+                <button className="menu__item" onClick={() => runCommand('mech-empty')}>
+                  机构装配：空白装配台（23 种部件可选）
+                </button>
+                <button className="menu__item" onClick={() => runCommand('mech-gear')}>
+                  机构装配：齿轮传动
+                </button>
+                <button className="menu__item" onClick={() => runCommand('mech-crank')}>
+                  机构装配：曲柄滑块
+                </button>
+                <button className="menu__item" onClick={() => runCommand('mech-piston')}>
+                  机构装配：液压缸
+                </button>
+                <button className="menu__item" onClick={() => runCommand('mech-rocket')}>
+                  机构装配：火箭推力
+                </button>
+                <div className="menu__subhead">诊断</div>
+                <button className="menu__item" onClick={() => runCommand('conflict')}>
+                  示例：约束冲突
+                </button>
+              </div>
+
+              <div className="menu__sep" />
+              <div className="menu__group">课件</div>
               <button className="menu__item" onClick={() => runCommand('history')}>
                 版本历史…
               </button>
               <button className="menu__item" onClick={() => runCommand('library-add')}>
                 保存到课件库
               </button>
+              <button className="menu__item" onClick={() => runCommand('clear')}>
+                清空画布
+              </button>
+
               <div className="menu__sep" />
+              <div className="menu__group">帮助</div>
+              <button className="menu__item" onClick={() => runCommand('palette')}>
+                命令面板
+                <span className="menu__kbd">Ctrl+K</span>
+              </button>
               <button className="menu__item" onClick={() => runCommand('prefs')}>
-                首选项
+                设置
               </button>
               <button className="menu__item" onClick={() => runCommand('shortcuts')}>
                 快捷键参考

@@ -137,7 +137,7 @@ async function main() {
     await wait(1200)
     await js(`document.querySelector('.toolbar__menu-anchor .tbtn').click()`)
     await wait(200)
-    await js(`[...document.querySelectorAll('.menu__item')].find(b => b.textContent.includes('首选项')).click()`)
+    await js(`[...document.querySelectorAll('.menu__item')].find(b => b.textContent.includes('设置')).click()`)
     await wait(300)
     await js(`[...document.querySelectorAll('.prefs__tab')].find(t => t.textContent === '更新').click()`)
     await wait(200)

@@ -7,6 +7,7 @@ import { LabWindow } from './components/LabWindow'
 import { SymbolLab } from './components/SymbolLab'
 import { PrintSheet } from './components/PrintSheet'
 import { GalleryWindow } from './components/GalleryWindow'
+import { Toolkit } from './components/toolkit/Toolkit'
 import { hydrate } from './persist'
 import { loadSettings } from './settings'
 import { installJellySegments } from './ui/jellySegments'
@@ -18,6 +19,7 @@ import './styles/mech.css'
 import './styles/lobby.css'
 import './styles/print.css'
 import './styles/glass.css'
+import './styles/toolkit.css'
 
 /**
  * 先把磁盘上的用户数据同步回 localStorage 再渲染，
@@ -42,6 +44,7 @@ async function boot() {
   const symbols = query.get('symbols')
   const print = query.get('print')
   const gallery = query.get('gallery')
+  const tools = query.get('tools')
 
   // 本地数据最多等 1.2s，等太久不如先出界面
   await Promise.race([hydrate(), new Promise((r) => setTimeout(r, 1200))])
@@ -52,7 +55,9 @@ async function boot() {
     root.render(
       <StrictMode>
         <ErrorBoundary>
-          {symbols ? (
+          {tools ? (
+            <Toolkit />
+          ) : symbols ? (
             <SymbolLab />
           ) : print ? (
             <PrintSheet />

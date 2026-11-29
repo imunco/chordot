@@ -89,7 +89,7 @@ function ensureVisible(bounds) {
 
 let mainWindow = null
 /** 辅助窗口按 kind 复用：lab / symbols / gallery；print 每次新建，导出完就销毁 */
-const auxWindows = { lab: null, symbols: null, gallery: null }
+const auxWindows = { lab: null, symbols: null, gallery: null, tools: null }
 let forceClose = false
 let runtimeDirty = false
 /** 第二实例 / 文件关联带进来的课件路径，等主窗口能收消息时再发 */
@@ -161,13 +161,13 @@ function createWindow() {
   const wa = screen.getPrimaryDisplay().workArea
 
   mainWindow = new BrowserWindow({
-    width: bounds?.width ?? Math.min(1280, wa.width),
+    width: bounds?.width ?? Math.min(1366, wa.width),
     height: bounds?.height ?? Math.min(820, wa.height),
     x: bounds?.x,
     y: bounds?.y,
-    // 底栏要同时放下 10 个快捷色、更多颜色和清空；低于 1200 宽会开始挤压重叠
-    minWidth: 1200,
-    minHeight: 700,
+    // 1024 投影 / 1366×768@125% 也要能放下；工具栏在 1180 以下自动收成图标
+    minWidth: 1024,
+    minHeight: 640,
     show: false,
     backgroundColor: '#FAFAF8',
     title: '弦点 / Chordot',
@@ -249,7 +249,7 @@ const AUX_KINDS = {
     height: (wa) => Math.min(1040, Math.round(wa.height * 0.94)),
   },
   symbols: {
-    title: '符号公式实验室 · 弦点',
+    title: '符号实验室 · 弦点',
     stateKey: 'symbolsBounds',
     maxKey: 'symbolsMaximized',
     query: () => '?symbols=1',
@@ -268,6 +268,16 @@ const AUX_KINDS = {
     width: (wa) => Math.min(1440, Math.round(wa.width * 0.86)),
     height: (wa) => Math.min(940, Math.round(wa.height * 0.9)),
   },
+  tools: {
+    title: '教学小工具 · 弦点',
+    stateKey: 'toolsBounds',
+    maxKey: 'toolsMaximized',
+    query: () => '?tools=1',
+    minWidth: 960,
+    minHeight: 680,
+    width: (wa) => Math.min(1360, Math.round(wa.width * 0.84)),
+    height: (wa) => Math.min(900, Math.round(wa.height * 0.88)),
+  },
   print: {
     title: '讲义打印 · 弦点',
     hidden: true,
@@ -278,8 +288,8 @@ const AUX_KINDS = {
 }
 
 /**
- * 通用辅助窗口：lab / symbols / gallery / print。
- * lab、symbols、gallery 同一时刻各只有一个（再点就把现有窗口叫到前面），
+ * 通用辅助窗口：lab / symbols / gallery / tools / print。
+ * lab、symbols、gallery、tools 同一时刻各只有一个（再点就把现有窗口叫到前面），
  * print 每次新建隐藏窗口，导出完由 print.cjs 销毁。
  */
 function createAuxWindow(kind, opts = {}) {
@@ -299,7 +309,8 @@ function createAuxWindow(kind, opts = {}) {
 
   const saved = readState()
   const bounds = meta.hidden ? null : ensureVisible(saved[meta.stateKey])
-  const wa = screen.getPrimaryDisplay().workArea
+  // 双屏：新开的教材 / 工具窗跟着光标所在屏走，减少一次拖窗口
+  const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
   const width = bounds?.width ?? meta.width(wa)
   const height = bounds?.height ?? meta.height(wa)
   const x = bounds?.x ?? Math.round(wa.x + (wa.width - width) / 2)
@@ -366,6 +377,12 @@ ipcMain.handle('symbol:open-window', () => {
 /** 模板库独立窗口：双屏时一边挑模板一边留着画布 */
 ipcMain.handle('gallery:open-window', () => {
   createAuxWindow('gallery')
+  return true
+})
+
+/** 教学小工具独立窗口：课堂计时、点名、换算、函数图像 */
+ipcMain.handle('tools:open-window', () => {
+  createAuxWindow('tools')
   return true
 })
 

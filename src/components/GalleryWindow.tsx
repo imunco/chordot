@@ -21,6 +21,7 @@ export function GalleryWindow() {
           window.chordot?.galleryPick?.({ scene: t.build(), file: t.file })
         }}
         onClose={() => window.close()}
+        canSave={false}
       />
     </div>
   )

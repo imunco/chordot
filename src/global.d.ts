@@ -107,6 +107,8 @@ declare global {
       getPathForFile: (file: File) => string
       /** 独立模板库窗口 */
       openGalleryWindow: () => Promise<boolean>
+      /** 独立教学小工具窗口 */
+      openToolsWindow: () => Promise<boolean>
       galleryPick: (payload: { scene: unknown; file: string | null }) => Promise<boolean>
       onGalleryPick: (cb: (payload: { scene: unknown; file: string | null }) => void) => () => void
       /** 导出 PDF 讲义（主进程 printToPDF） */

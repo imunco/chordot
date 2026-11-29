@@ -26,7 +26,7 @@ export const EXPERIMENTS: LabExperiment[] = [
       '电磁打点计时器接 4~6 V 低压交流电源，电火花计时器接 220 V 交流电源。交流电频率为 50 Hz 时，每隔 0.02 s 打一个点。纸带上两点间的平均速度 v = Δx/Δt；当 Δt 足够小时，这段平均速度就可以代表中间时刻的瞬时速度。',
     formulas: [
       { expr: 'v̄ = Δx / Δt', note: '平均速度' },
-      { expr: 'vₙ = (xₙ₊₁ − xₙ₋₁) / (2T)', note: '用前后相邻两点求中间时刻的瞬时速度，T = 0.02 s' },
+      { expr: 'vₙ = (xₙ₊₁ − xₙ₋₁) / (2T)', note: '用前后相邻两个计数点求中间时刻的瞬时速度；T 为计数周期（每 5 点取 1 点时 T = 0.1 s）' },
     ],
     apparatus: ['电磁打点计时器', '学生电源（交流）', '纸带', '复写纸', '毫米刻度尺', '导线'],
     steps: [
@@ -180,7 +180,7 @@ export const EXPERIMENTS: LabExperiment[] = [
       '图线不过原点时，截距往往来自弹簧自重的影响。',
     ],
     errors: [
-      '弹簧自重使原长测量偏小，图线可能不过原点。',
+      '弹簧自重使竖直悬挂时的零载长度大于自然长度；若用自然长度作 l₀，F-x 图线会出现正的 x 截距。',
       '超过弹性限度后 F-x 不再是直线。',
       '读数时视线没有与刻度线垂直。',
       '钩码质量标注值与实际值有偏差。',
@@ -836,7 +836,7 @@ export const EXPERIMENTS: LabExperiment[] = [
       { id: 'A', label: '振幅 A', min: 2, max: 8, step: 0.5, unit: 'cm' },
       { id: 'k', label: '劲度系数 k', min: 5, max: 40, step: 1, unit: 'N/m' },
       { id: 'm', label: '振子质量 m', min: 0.1, max: 0.5, step: 0.05, unit: 'kg' },
-      { id: 'phi', label: '初相 φ₀', min: 0, max: 360, step: 15, unit: '°' },
+      { id: 'phi', label: '初相 φ₀（0° = 静止释放）', min: 0, max: 360, step: 15, unit: '°' },
     ],
     params: { A: 6, k: 20, m: 0.2, phi: 0 },
     chartTitle: 'x-t 图像（振动图像）',
@@ -1016,7 +1016,7 @@ export const EXPERIMENTS: LabExperiment[] = [
     apparatus: ['灵敏电流计', '线圈', '条形磁铁', '导线'],
     steps: [
       '先用电池试触，查明电流计指针偏转方向与电流方向的关系。',
-      '把条形磁铁 N 极向下插入线圈，观察指针偏转方向。',
+      '把条形磁铁 N 极沿线圈轴线插入线圈，观察指针偏转方向。',
       '把磁铁拔出，观察指针偏转方向是否相反。',
       '换用 S 极重复上述操作。',
       '记录磁通量变化与感应电流方向，归纳规律。',
@@ -1229,7 +1229,7 @@ export const EXPERIMENTS: LabExperiment[] = [
     ],
     data: [
       'p-V 图像是双曲线，不易直接判断，改作 p-1/V 图像。',
-      'p-1/V 图像是过原点的直线，说明 p 与 V 成反比。',
+      'p-1/V 图像是过原点的直线，说明 p 与 V 成反比（本演示台只画 p-V 图）。',
       '体积读数要加上注射器与传感器连接部分的体积。',
     ],
     errors: [
@@ -1245,7 +1245,6 @@ export const EXPERIMENTS: LabExperiment[] = [
     ],
     conclusion: '在温度不变时，一定质量气体的压强与体积成反比，pV 为常数。',
     controls: [
-      { id: 'T', label: '环境温度 T', min: 280, max: 340, step: 1, unit: 'K' },
       { id: 'Vmax', label: '最大体积', min: 30, max: 60, step: 5, unit: 'mL' },
     ],
     params: { T: 300, Vmax: 40 },

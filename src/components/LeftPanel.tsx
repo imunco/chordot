@@ -28,7 +28,6 @@ interface Props {
   onResize: (width: number) => void
   onDelete: () => void
   onHide: () => void
-  onGroup: () => void
   onSubmitExpr: (expr: string) => boolean
   onDuplicate: (ids: string[]) => void
   onDeleteIds: (ids: string[]) => void
@@ -146,7 +145,6 @@ export function LeftPanel(props: Props) {
           <span aria-hidden="true">→</span>
           <button onClick={props.onDelete}>删除</button>
           <button onClick={props.onHide}>隐藏</button>
-          <button onClick={props.onGroup}>分组</button>
         </div>
       )}
 

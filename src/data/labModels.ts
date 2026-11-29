@@ -145,7 +145,7 @@ export const LAB_MODELS: LabExperiment[] = [
     principle:
       '前车以速度 vA 匀速，后车从静止以加速度 a 追赶。后车速度小于 vA 时，间距仍在增大；速度等于 vA 时间距最大；之后间距开始减小。能否追上取决于初始间距与速度、加速度。',
     formulas: [
-      { expr: 'gap + ½at² = vA t', note: '追上时位移关系' },
+      { expr: '½at² = vA t + gap', note: '追上时后车位移 = 前车位移 + 初始间距' },
       { expr: 't = (vA + √(vA² + 2a·gap))/a', note: '追上时间' },
       { expr: 'vB = vA 时距离最大', note: '临界条件' },
     ],
@@ -153,7 +153,7 @@ export const LAB_MODELS: LabExperiment[] = [
       '画两车位置图，明确初始间距和速度方向。',
       '写出两车位移随时间变化的表达式。',
       '由位移相等列方程，解追上时间。',
-      '用速度相等判断是否出现「追不上」的临界。',
+      '速度相等时间距最大；若后车此后停止加速，才可能永远追不上。',
     ],
     data: ['速度相等是距离最大 / 最小的临界点。'],
     errors: ['把「速度相等」当成「追上」。', '忽略两车初始间距。'],
@@ -176,11 +176,11 @@ export const LAB_MODELS: LabExperiment[] = [
     modelType: 'connected',
     tagline: '几个物体用绳 / 杆连在一起，加速度相同；先整体，再隔离。',
     principle:
-      '桌面上的 m₁ 通过细绳绕过定滑轮与悬挂的 m₂ 相连。绳不可伸长，两者加速度大小相同。把系统看成整体求加速度，再隔离 m₁ 或 m₂ 求绳张力；m₁ 受桌面的滑动摩擦力时，整体式里要减去 μm₁g。',
+      '桌面上的 m₁ 通过细绳绕过定滑轮与悬挂的 m₂ 相连。绳不可伸长，两者加速度大小相同。把系统看成整体求加速度，再隔离 m₁ 或 m₂ 求绳张力；m₁ 受桌面的滑动摩擦力时，整体式里要减去 μm₁g。若 m₂g ≤ μm₁g，系统保持静止，此时摩擦力是静摩擦，大小等于 m₂g（而不是 μN）。',
     formulas: [
-      { expr: 'a = (m₂g − μm₁g)/(m₁ + m₂)', note: '整体法求加速度' },
-      { expr: 'T = m₁(a + μg)', note: '隔离 m₁ 求张力' },
-      { expr: 'T = m₂(g − a)', note: '隔离 m₂ 校验' },
+      { expr: 'm₂g > μm₁g 时：a = (m₂g − μm₁g)/(m₁ + m₂)', note: '整体法求加速度（滑动）' },
+      { expr: 'T = m₁(a + μg) = m₂(g − a)', note: '隔离 m₁ / m₂ 求张力' },
+      { expr: 'm₂g ≤ μm₁g 时：a = 0，T = m₂g', note: '静摩擦平衡，不能再用 μN' },
     ],
     steps: [
       '判断绳 / 杆是否不可伸长，确认各物体加速度关系。',
@@ -225,20 +225,10 @@ export const LAB_MODELS: LabExperiment[] = [
     errors: ['把两星间距 d 当成某一颗星的轨道半径。', '认为质量大的星半径大。'],
     cautions: ['万有引力中的距离是两星间距 d，向心力中的半径是各自轨道半径。'],
     conclusion: '双星模型：同周期、同角速度，轨道半径与质量成反比。',
-    selects: [
-      {
-        id: 'mode',
-        label: '演示类型',
-        options: [
-          { value: 'double', label: '双星' },
-          { value: 'satellite', label: '卫星' },
-        ],
-      },
-    ],
     controls: [
-      { id: 'M1', label: '星 1 质量 M₁', min: 1, max: 8, step: 0.5, unit: '相对值' },
-      { id: 'M2', label: '星 2 质量 M₂', min: 0.5, max: 6, step: 0.5, unit: '相对值' },
-      { id: 'd', label: '两星间距 d', min: 4, max: 20, step: 1, unit: '相对值' },
+      { id: 'M1', label: '星 1 质量 M₁', min: 1, max: 8, step: 0.5, unit: '×10³⁰ kg' },
+      { id: 'M2', label: '星 2 质量 M₂', min: 0.5, max: 6, step: 0.5, unit: '×10³⁰ kg' },
+      { id: 'd', label: '两星间距 d', min: 4, max: 20, step: 1, unit: '×10⁹ m' },
     ],
     params: { mode: 'double', M1: 2, M2: 1, d: 10 },
   }),
@@ -268,16 +258,6 @@ export const LAB_MODELS: LabExperiment[] = [
     errors: ['把离地高度当成轨道半径。', '认为高轨道卫星速度更大。'],
     cautions: ['第一宇宙速度是最小发射速度、最大圆轨道环绕速度。', '变轨时速度变化，但同一点加速度由万有引力决定。'],
     conclusion: '卫星圆轨道满足「高轨低速大周期」；变轨靠关键点加速或减速。',
-    selects: [
-      {
-        id: 'mode',
-        label: '演示类型',
-        options: [
-          { value: 'satellite', label: '卫星' },
-          { value: 'double', label: '双星' },
-        ],
-      },
-    ],
     controls: [
       { id: 'r', label: '轨道半径 r', min: 6.6e6, max: 4.2e7, step: 1e6, unit: 'm' },
     ],
@@ -364,8 +344,8 @@ export const LAB_MODELS: LabExperiment[] = [
     principle:
       '质量为 m 的物体放在倾角为 θ 的斜面上。重力沿斜面的分力为 mg sinθ，垂直斜面的分力为 mg cosθ，支持力 N = mg cosθ。若滑动，摩擦力 f = μN；沿斜面加速度 a = g(sinθ − μcosθ)。当 μ ≥ tanθ 时，物体保持静止。',
     formulas: [
-      { expr: 'N = mg cosθ，f = μN', note: '支持力与滑动摩擦力' },
-      { expr: 'a = g(sinθ − μcosθ)', note: '沿斜面下滑的加速度' },
+      { expr: 'N = mg cosθ；滑动时 f = μN，静止时 f = mg sinθ', note: '先判断是否滑动' },
+      { expr: 'a = g(sinθ − μcosθ)', note: '仅滑动时适用' },
       { expr: 'μ ≥ tanθ 时静止', note: '斜面上的自锁条件' },
     ],
     steps: [
@@ -444,16 +424,6 @@ export const LAB_MODELS: LabExperiment[] = [
     errors: ['把能级能量当成正值。', '认为跃迁可以吸收任意能量的光子。'],
     cautions: ['光子能量必须恰好等于能级差才能被吸收（电离除外）。', '一群原子与一个原子的发光种数不同。'],
     conclusion: '能级跃迁：hν = ΔE；氢原子能级 Eₙ = −13.6/n² eV。',
-    selects: [
-      {
-        id: 'mode',
-        label: '演示类型',
-        options: [
-          { value: 'transition', label: '能级跃迁' },
-          { value: 'photoelectric', label: '光电效应' },
-        ],
-      },
-    ],
     controls: [
       { id: 'n1', label: '初态能级 n₁', min: 1, max: 4, step: 1, digits: 0 },
       { id: 'n2', label: '末态能级 n₂', min: 1, max: 4, step: 1, digits: 0 },
@@ -486,16 +456,6 @@ export const LAB_MODELS: LabExperiment[] = [
     errors: ['认为光强越大，最大初动能越大。', '认为光照时间越长，电子能量越大。'],
     cautions: ['逸出功由金属材料决定。', '光强影响饱和光电流大小。'],
     conclusion: '光电效应：Ek = hν − W；能否发生看频率，最大初动能看频率和逸出功。',
-    selects: [
-      {
-        id: 'mode',
-        label: '演示类型',
-        options: [
-          { value: 'photoelectric', label: '光电效应' },
-          { value: 'transition', label: '能级跃迁' },
-        ],
-      },
-    ],
     controls: [
       { id: 'Eph', label: '光子能量 hν', min: 1, max: 6, step: 0.1, unit: 'eV' },
       { id: 'W', label: '逸出功 W', min: 1, max: 5, step: 0.1, unit: 'eV' },
@@ -531,7 +491,7 @@ export const LAB_MODELS: LabExperiment[] = [
     controls: [
       { id: 'B', label: '磁感应强度 B', min: 0.2, max: 2, step: 0.1, unit: 'T' },
       { id: 'R', label: 'D 形盒半径 R', min: 0.2, max: 1, step: 0.1, unit: 'm' },
-      { id: 'qm', label: '比荷 q/m', min: 2e7, max: 2e8, step: 1e7, unit: 'C/kg' },
+      { id: 'qm', label: '比荷 q/m（按 q=e 计）', min: 2e7, max: 2e8, step: 1e7, unit: 'C/kg' },
     ],
     params: { B: 1, R: 0.5, qm: 1e8 },
   }),
@@ -543,9 +503,9 @@ export const LAB_MODELS: LabExperiment[] = [
     field: '力学',
     stage: 'model',
     modelType: 'collision',
-    tagline: '子弹射入木块，动量守恒；机械能损失变成热，可能射穿也可能留在块内。',
+    tagline: '子弹射入木块，动量守恒；机械能损失变成热，本演示演示留在块内的完全非弹性碰撞。',
     principle:
-      '子弹以速度 v₀ 水平射入静止木块。水平方向不受外力，动量守恒；若子弹留在木块内，属于完全非弹性碰撞，共同速度 v = m弹v₀/(m弹+m块)，损失的动能转化为内能。若子弹射穿，则要分别知道子弹和木块的速度，用动量守恒和能量关系分析。',
+      '子弹以速度 v₀ 水平射入静止木块。水平方向不受外力，动量守恒；若子弹留在木块内，属于完全非弹性碰撞，共同速度 v = m弹v₀/(m弹+m块)，损失的动能转化为内能。射穿情形需要另给末速度，本演示只演示“留在块内”。',
     formulas: [
       { expr: 'm弹v₀ = (m弹+m块)v', note: '子弹留在木块内（完全非弹性）' },
       { expr: 'Q = ½m弹v₀² − ½(m弹+m块)v²', note: '系统损失的机械能' },
@@ -565,16 +525,6 @@ export const LAB_MODELS: LabExperiment[] = [
       { id: 'm1', label: '子弹质量 m', min: 0.01, max: 0.2, step: 0.01, unit: 'kg' },
       { id: 'm2', label: '木块质量 M', min: 0.1, max: 2, step: 0.1, unit: 'kg' },
       { id: 'v1', label: '子弹初速度 v₀', min: 50, max: 600, step: 10, unit: 'm/s' },
-    ],
-    selects: [
-      {
-        id: 'type',
-        label: '碰撞类型',
-        options: [
-          { value: 'inelastic', label: '完全非弹性（留在块内）' },
-          { value: 'elastic', label: '弹性（示意）' },
-        ],
-      },
     ],
     params: { m1: 0.02, m2: 0.5, v1: 300, type: 'inelastic' },
   }),
@@ -607,19 +557,9 @@ export const LAB_MODELS: LabExperiment[] = [
     controls: [
       { id: 'm1', label: '碎片 1 质量', min: 0.1, max: 2, step: 0.1, unit: 'kg' },
       { id: 'm2', label: '碎片 2 质量', min: 0.1, max: 2, step: 0.1, unit: 'kg' },
-      { id: 'v1', label: '碎片 1 初速度', min: 0, max: 10, step: 1, unit: 'm/s' },
+      { id: 'v1', label: '碎片 1 速度（向右）', min: 0, max: 10, step: 1, unit: 'm/s' },
     ],
-    selects: [
-      {
-        id: 'type',
-        label: '碰撞类型',
-        options: [
-          { value: 'elastic', label: '爆炸（弹性示意）' },
-          { value: 'inelastic', label: '完全非弹性（示意）' },
-        ],
-      },
-    ],
-    params: { m1: 1, m2: 1, v1: 2, type: 'elastic' },
+    params: { m1: 1, m2: 1, v1: 2 },
   }),
 
   M({
@@ -759,7 +699,7 @@ export const LAB_MODELS: LabExperiment[] = [
       { id: 'A', label: '振幅 A', min: 2, max: 8, step: 0.5, unit: 'cm' },
       { id: 'k', label: '劲度系数 k', min: 5, max: 40, step: 1, unit: 'N/m' },
       { id: 'm', label: '振子质量 m', min: 0.1, max: 0.5, step: 0.05, unit: 'kg' },
-      { id: 'phi', label: '初相 φ₀', min: 0, max: 360, step: 15, unit: '°' },
+      { id: 'phi', label: '初相 φ₀（0° = 静止释放）', min: 0, max: 360, step: 15, unit: '°' },
     ],
     params: { A: 6, k: 20, m: 0.2, phi: 0 },
   }),
@@ -814,9 +754,19 @@ export const LAB_MODELS: LabExperiment[] = [
     controls: [
       { id: 'm', label: '小球质量 m', min: 0.1, max: 2, step: 0.1, unit: 'kg' },
       { id: 'r', label: '圆周半径 r', min: 0.2, max: 1.5, step: 0.1, unit: 'm' },
-      { id: 'w', label: '角速度 ω', min: 2, max: 10, step: 0.5, unit: 'rad/s' },
+      { id: 'w', label: '最高点角速度 ω（v顶 = ωr）', min: 2, max: 10, step: 0.5, unit: 'rad/s' },
     ],
-    params: { m: 0.2, r: 0.5, w: 6 },
+    selects: [
+      {
+        id: 'constraint',
+        label: '约束类型',
+        options: [
+          { value: 'string', label: '绳（只拉不推）' },
+          { value: 'rod', label: '杆（可拉可推）' },
+        ],
+      },
+    ],
+    params: { m: 0.2, r: 0.5, w: 6, constraint: 'string' },
   }),
 
   M({
@@ -842,10 +792,10 @@ export const LAB_MODELS: LabExperiment[] = [
     selects: [
       {
         id: 'pole',
-        label: '磁场方向',
+        label: '磁场方向（垂直纸面）',
         options: [
-          { value: 'N', label: 'N 极朝向线圈' },
-          { value: 'S', label: 'S 极朝向线圈' },
+          { value: 'out', label: '垂直纸面向外' },
+          { value: 'in', label: '垂直纸面向里' },
         ],
       },
     ],
@@ -855,7 +805,7 @@ export const LAB_MODELS: LabExperiment[] = [
       { id: 'R', label: '回路电阻 R', min: 0.1, max: 2, step: 0.1, unit: 'Ω' },
       { id: 'v', label: '杆的速度 v', min: 0.5, max: 6, step: 0.5, unit: 'm/s' },
     ],
-    params: { pole: 'N', B: 0.8, L: 0.5, R: 0.5, v: 2 },
+    params: { pole: 'out', B: 0.8, L: 0.5, R: 0.5, v: 2 },
   }),
 
   M({
@@ -882,7 +832,7 @@ export const LAB_MODELS: LabExperiment[] = [
       { id: 'n1', label: '原线圈匝数 n₁', min: 100, max: 400, step: 20 },
       { id: 'n2', label: '副线圈匝数 n₂', min: 200, max: 800, step: 20 },
       { id: 'U1', label: '原线圈电压 U₁', min: 6, max: 24, step: 1, unit: 'V' },
-      { id: 'P', label: '输送功率 P', min: 50, max: 400, step: 25, unit: 'W' },
+      { id: 'P', label: '副线圈送出功率 P', min: 50, max: 400, step: 25, unit: 'W' },
       { id: 'Rline', label: '线路电阻 R线', min: 0.2, max: 2, step: 0.1, unit: 'Ω' },
     ],
     params: { n1: 200, n2: 400, U1: 12, P: 200, Rline: 0.2 },

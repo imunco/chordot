@@ -126,7 +126,7 @@ app.whenReady().then(async () => {
   report.toolbar = await js(`(() => {
     const bar=document.querySelector('.lab__stagebar')
     const f=document.querySelector('.lab__stageformula')
-    const span=f?.querySelector('span'), code=f?.querySelector('code')
+    const span=f?.querySelector('.lab__formulasub'), code=f?.querySelector('.lab__formulaexpr')
     return {
       barW: Math.round(bar.getBoundingClientRect().width),
       subShown: span ? getComputedStyle(span).display !== 'none' : null,
@@ -303,7 +303,7 @@ app.whenReady().then(async () => {
   )
   check(fullCalls.includes(true), '全屏演示没有调用原生 setFullScreen')
   report.toolbarFull = await js(`(() => {
-    const f=document.querySelector('.lab__stageformula'), span=f?.querySelector('span'), code=f?.querySelector('code')
+    const f=document.querySelector('.lab__stageformula'), span=f?.querySelector('.lab__formulasub'), code=f?.querySelector('.lab__formulaexpr')
     return {
       subShown: span ? getComputedStyle(span).display !== 'none' : null,
       pillClip: f ? f.scrollWidth - f.clientWidth : null,
@@ -341,6 +341,7 @@ app.whenReady().then(async () => {
       return {
         cls: root?.className,
         title: document.title,
+        side: document.querySelector('.lab__side') ? getComputedStyle(document.querySelector('.lab__side')).display : null,
         select: document.querySelector('.lab__solo-select')?.value,
         stage: stage ? { w: stage.clientWidth, h: stage.clientHeight } : null,
         readFont: document.querySelector('.lab__readvalue') ? getComputedStyle(document.querySelector('.lab__readvalue')).fontSize : null,
@@ -348,12 +349,13 @@ app.whenReady().then(async () => {
       }
     })()`)
     check(String(report.solo.cls).includes('lab--solo'), '独立窗口没有进入 solo 布局')
-    check(String(report.solo.cls).includes('lab--focus'), '独立窗口默认没有专注')
+    check(!String(report.solo.cls).includes('lab--focus'), '独立窗口默认不应该进专注')
+    check(report.solo.side !== 'none', '独立窗口默认没有显示实验列表')
     check(report.solo.select === 'tape-speed', `独立窗口没有打开当前实验（${report.solo.select}）`)
     check(parseFloat(report.solo.readFont) >= 20, `独立窗口读数不够大（${report.solo.readFont}）`)
     await shot('big-verify-6-solo.png', labWindow)
     // 关闭窗口
-    await ljs(`document.querySelector('.lab__tools .iconbtn:last-child')?.click()`)
+    await ljs(`document.querySelector('.lab__head .iconbtn[title="关闭窗口"]')?.click()`)
     await wait(800)
     report.soloClosed = !labWindow || labWindow.isDestroyed()
     check(report.soloClosed, '独立窗口关闭按钮没有关闭窗口')

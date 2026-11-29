@@ -61,13 +61,15 @@ function buildAppMenu({ sendMenu, recent, openGalleryWindow }) {
     {
       label: '视图',
       submenu: [
-        { role: 'reload', label: '重新加载' },
-        { role: 'forceReload', label: '强制重新加载' },
+        // 重新加载必须走渲染层确认，不能直接 role: reload；否则 dirty 时会丢近一分钟的内容
+        { label: '重新加载  Ctrl+R', accelerator: 'CmdOrCtrl+R', click: () => sendMenu('reload') },
+        { label: '强制重新加载（不保存）', click: () => sendMenu('reload-force') },
         { role: 'toggleDevTools', label: '开发者工具' },
         { type: 'separator' },
-        { label: '教材实验室…', click: () => sendMenu('textbook') },
-        { label: '教材实验室（独立窗口）…', click: () => sendMenu('textbook-window') },
+        { label: '教材实验室（独立窗口）…', click: () => sendMenu('textbook') },
         { label: '模板库（独立窗口）…', click: () => openGalleryWindow?.() },
+        { label: '符号实验室（独立窗口）…', click: () => sendMenu('symbols') },
+        { label: '教学小工具…', click: () => sendMenu('tools') },
         { type: 'separator' },
         // 讲台投影时去掉标题栏和任务栏，多出一整条画布
         { role: 'togglefullscreen', label: '全屏（F11）', accelerator: 'F11' },

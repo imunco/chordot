@@ -386,7 +386,7 @@ export function SymbolLab() {
     <div className="symlab">
       <header className="symlab__head">
         <div>
-          <div className="symlab__brand">符号公式实验室</div>
+          <div className="symlab__brand">符号实验室</div>
           <div className="symlab__sub">
             把符号拖进公式区（或点一下追加），拼出来的表达式就是作用在小球上的合力 F —— 常量可以改、公式可以存，
             发送时还能把结果写给弹簧、阻尼或质量

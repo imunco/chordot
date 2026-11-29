@@ -20,5 +20,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // 字体不要内联成 data URL：KaTeX 的 woff2 在 Chromium 里会报字体加载错误，
+    // 直接输出独立字体文件更稳，也便于缓存。
+    assetsInlineLimit: (filePath: string) =>
+      /\.(woff2?|ttf|otf|wasm)$/i.test(filePath) ? 0 : 4096,
   },
 })

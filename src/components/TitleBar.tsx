@@ -36,7 +36,7 @@ export function TitleBar({ file, dirty, title, onHome }: Props) {
       <span className="titlebar__file">{file}</span>
       {dirty && (
         <span className="titlebar__dirty" title="有未保存的修改">
-          ·
+          未保存
         </span>
       )}
     </div>

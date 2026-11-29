@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { CanvasStage } from './components/CanvasStage'
 import { CommandPalette, type PaletteItem } from './components/CommandPalette'
+import { useEscape } from './components/useEscape'
 import { LeftPanel } from './components/LeftPanel'
 import { RightPanel } from './components/RightPanel'
 import { StatusBar } from './components/StatusBar'
 import { SymbolPad } from './components/SymbolPad'
-import { TemplateGallery } from './components/TemplateGallery'
 import { ShapePanel } from './components/ShapePanel'
 import { PenBar } from './components/PenBar'
 import { Shortcuts } from './components/Shortcuts'
 import { Timeline } from './components/Timeline'
-import { Textbook } from './components/Textbook'
 import { shapeById } from './data/shapes'
 import { shape3dById } from './data/shapes3d'
-import type { Template } from './data/templates'
 import { TitleBar } from './components/TitleBar'
 import { Toolbar } from './components/Toolbar'
+import { TemplateGallery } from './components/TemplateGallery'
+import { Textbook } from './components/Textbook'
+import type { Template } from './data/templates'
 import { KernelClient } from './kernel/client'
 import {
   angleFromPoint,
@@ -152,6 +153,7 @@ export default function App() {
     { name: string; path: string; at: number; size: number }[]
   >([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  useEscape(historyOpen, () => setHistoryOpen(false))
   const [presenter, setPresenter] = useState<{ on: boolean; startedAt: number; boost: boolean }>({
     on: false,
     startedAt: 0,
@@ -257,6 +259,8 @@ export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const stateRef = useRef(state)
   stateRef.current = state
+  /** 供 effect / 菜单里的异步入口使用，永远拿到最新的确认逻辑 */
+  const confirmDiscardRef = useRef<() => Promise<boolean>>(async () => true)
 
   const kernel = useRef<KernelClient | null>(null)
   const queue = useRef<{
@@ -806,10 +810,13 @@ export default function App() {
     const off = window.chordot?.onGalleryPick?.((payload) => {
       const p = payload as { scene?: SceneSpec; file?: string }
       if (!p?.scene) return
-      setLobbyOpen(false)
-      setHasDoc(true)
-      dispatch({ type: 'scene', scene: p.scene, file: p.file || '模板.chordot' })
-      toast('已套用模板「' + (p.file || '模板').replace(/\.chordot$/i, '') + '」')
+      void (async () => {
+        if (!(await confirmDiscardRef.current())) return
+        setLobbyOpen(false)
+        setHasDoc(true)
+        dispatch({ type: 'scene', scene: p.scene!, file: p.file || '模板.chordot' })
+        toast('已套用模板「' + (p.file || '模板').replace(/\.chordot$/i, '') + '」')
+      })()
     })
     return () => off?.()
   }, [])
@@ -1181,27 +1188,18 @@ export default function App() {
   const toggleMode = () =>
     dispatch({ type: 'mode', mode: state.mode === 'physics' ? 'math' : 'physics' })
 
-  const loadIncline = () => {
-    dispatch({ type: 'scene', scene: inclineScene(), file: '斜面受力.chordot' })
+  /** 示例 / 预设会整张替换画布：先确认，避免把正在讲的图覆盖掉 */
+  const loadSample = async (scene: SceneSpec, file: string) => {
+    if (!(await confirmDiscardRef.current())) return
+    dispatch({ type: 'scene', scene, file })
   }
-  const loadTriangle = () => {
-    dispatch({ type: 'scene', scene: triangleScene(), file: '约束三角形.chordot' })
-  }
-  const loadSlide = () => {
-    dispatch({ type: 'scene', scene: inclineSlideScene(), file: '斜面下滑.chordot' })
-  }
-  const loadConflict = () => {
-    dispatch({ type: 'scene', scene: conflictScene(), file: '约束冲突.chordot' })
-  }
-  const loadSolid = () => {
-    dispatch({ type: 'scene', scene: solidScene(), file: '正方体.chordot' })
-  }
-  const loadIncline3d = () => {
-    dispatch({ type: 'scene', scene: solidInclineScene(), file: '三维斜面受力.chordot' })
-  }
-  const loadPendulum = () => {
-    dispatch({ type: 'scene', scene: pendulumScene(), file: '单摆.chordot' })
-  }
+  const loadIncline = () => loadSample(inclineScene(), '斜面受力.chordot')
+  const loadTriangle = () => loadSample(triangleScene(), '约束三角形.chordot')
+  const loadSlide = () => loadSample(inclineSlideScene(), '斜面下滑.chordot')
+  const loadConflict = () => loadSample(conflictScene(), '约束冲突.chordot')
+  const loadSolid = () => loadSample(solidScene(), '正方体.chordot')
+  const loadIncline3d = () => loadSample(solidInclineScene(), '三维斜面受力.chordot')
+  const loadPendulum = () => loadSample(pendulumScene(), '单摆.chordot')
   const newSketch = (file = '未命名.chordot') => {
     dispatch({ type: 'scene', scene: sketchScene(), file })
   }
@@ -1252,6 +1250,7 @@ export default function App() {
     if (choice === 1) return true
     return save()
   }
+  confirmDiscardRef.current = confirmDiscard
 
   const openDoc = async (target?: string) => {
     const api = window.chordot
@@ -1373,7 +1372,11 @@ export default function App() {
     }
     if (id === 'symbols') {
       void window.chordot?.openSymbolWindow?.()
-      toast('符号公式实验室已在独立窗口打开')
+      toast('符号实验室已在独立窗口打开')
+      return
+    }
+    if (id === 'tools') {
+      openToolsEntry()
       return
     }
     const base = {
@@ -1383,7 +1386,7 @@ export default function App() {
       angleUnit: settings.angleUnit,
       touch: settings.touchDefault,
     }
-    const presets: Record<Exclude<LobbyQuick, 'gallery' | 'lab' | 'symbols'>, NewDocValues> = {
+    const presets: Record<Exclude<LobbyQuick, 'gallery' | 'lab' | 'symbols' | 'tools'>, NewDocValues> = {
       math: { ...base, name: '未命名课件', subject: 'math', canvas: 'grid' },
       physics: { ...base, name: '斜面受力', subject: 'physics', canvas: 'incline' },
       motion: { ...base, name: '运动仿真', subject: 'physics', canvas: 'motion' },
@@ -1436,49 +1439,63 @@ export default function App() {
     setQuote(q)
   }
 
-  /** 教材实验室：独立窗口优先；浏览器环境退回主窗口内嵌面板 */
+  /** 教材实验室：桌面端只开独立窗口；浏览器退回新标签页。
+      ?notour=1 是端到端脚本的嵌入验证入口，?windows=1 强制独立窗口。 */
+  const testEmbedded =
+    location.search.includes('notour') &&
+    !location.search.includes('windows=1') &&
+    !location.search.includes('lobby')
+
   const openLabEntry = (id?: string) => {
+    if (testEmbedded) {
+      enterEditor()
+      dispatch({ type: 'textbook', open: true })
+      return
+    }
     const api = window.chordot
     if (api?.openLabWindow) {
       void api.openLabWindow(id)
       return
     }
-    enterEditor()
-    dispatch({ type: 'textbook', open: true })
+    window.open(
+      `${location.pathname}?lab=1${id ? `&id=${encodeURIComponent(id)}` : ''}`,
+      '_blank',
+      'width=1600,height=1000',
+    )
   }
 
-  /** 模板库：独立窗口优先 */
+  /** 教学小工具：独立窗口优先；浏览器环境退回新标签页 */
+  const openToolsEntry = () => {
+    const api = window.chordot
+    if (api?.openToolsWindow) {
+      void api.openToolsWindow()
+      return
+    }
+    window.open(
+      `${location.pathname}?tools=1`,
+      '_blank',
+      'width=1280,height=900',
+    )
+  }
+
+  /** 模板库：桌面端只开独立窗口；浏览器退回新标签页 */
   const openGalleryEntry = () => {
+    if (testEmbedded) {
+      enterEditor()
+      dispatch({ type: 'gallery', open: true })
+      return
+    }
     const api = window.chordot
     if (api?.openGalleryWindow) {
       void api.openGalleryWindow()
       return
     }
-    enterEditor()
-    dispatch({ type: 'gallery', open: true })
+    window.open(`${location.pathname}?gallery=1`, '_blank', 'width=1440,height=940')
   }
 
-  /** 工具栏 / 菜单的默认入口：设置里开「辅助窗口独立」就开窗口，否则内嵌（验证环境保持内嵌） */
-  const independentAux = () =>
-    settings.independentWindows !== false && !location.search.includes('notour')
-
-  const openGallerySmart = () => {
-    if (independentAux()) {
-      openGalleryEntry()
-      return
-    }
-    enterEditor()
-    dispatch({ type: 'gallery', open: true })
-  }
-
-  const openLabSmart = () => {
-    if (independentAux()) {
-      openLabEntry()
-      return
-    }
-    enterEditor()
-    dispatch({ type: 'textbook', open: true })
-  }
+  // 保留旧调用名，行为统一为“只开独立窗口”
+  const openGallerySmart = () => openGalleryEntry()
+  const openLabSmart = () => openLabEntry()
 
   /** 版本历史：列出当前文件保存前的快照 */
   const openHistory = async () => {
@@ -1902,8 +1919,9 @@ export default function App() {
     setMechPlaying(false)
   }
 
-  const loadMech = (preset: MechPresetId) => {
+  const loadMech = async (preset: MechPresetId) => {
     const p = presetById(preset)
+    if (!(await confirmDiscardRef.current())) return
     dispatch({ type: 'scene', scene: p.make(), file: p.file })
     setMechSel(null)
     setMechSelIds([])
@@ -2244,7 +2262,18 @@ export default function App() {
         !!el?.closest?.('math-field')
 
       // 弹窗打开时画布快捷键一律不响应（Esc 由弹窗自己处理）
-      if (prefsOpen || shortcutsOpen || tourOpen || updateOpen || state.galleryOpen || state.textbookOpen) return
+      if (
+        prefsOpen ||
+        shortcutsOpen ||
+        tourOpen ||
+        updateOpen ||
+        newDocOpen ||
+        historyOpen ||
+        state.paletteOpen ||
+        state.galleryOpen ||
+        state.textbookOpen
+      )
+        return
 
       if (e.key === 'F1') {
         e.preventDefault()
@@ -2431,6 +2460,9 @@ export default function App() {
     state.playing,
     state.galleryOpen,
     state.textbookOpen,
+    state.paletteOpen,
+    newDocOpen,
+    historyOpen,
     prefsOpen,
     shortcutsOpen,
     tourOpen,
@@ -2454,6 +2486,7 @@ export default function App() {
       { id: 'home', label: '返回大厅（新建 / 打开 / 换模式）…', run: () => void returnToLobby() },
       { id: 'gallery', label: '模板库（独立窗口）…', run: () => openGalleryEntry() },
       { id: 'textbook', label: '教材实验室（独立窗口）…', run: () => openLabEntry() },
+      { id: 'tools', label: '教学小工具（计算器 / 函数图像 / 单位 / 计时 / 点名）…', run: () => openToolsEntry() },
       { id: 'presenter', label: '演示者模式（全屏 / 计时 / 镜头翻页）', run: () => startPresenter() },
       {
         id: 'theme',
@@ -2473,7 +2506,6 @@ export default function App() {
       { id: 'export-pdf', label: '导出 PDF 讲义…', run: () => void exportPDFSheet() },
       { id: 'history', label: '版本历史…', run: () => void openHistory() },
       { id: 'library-add', label: '保存到课件库', run: () => void saveToLibrary() },
-      { id: 'textbook-window', label: '教材实验室：独立窗口（投影 / 双屏）…', run: () => void window.chordot?.openLabWindow() },
       { id: 'open', label: '打开课件…', hint: 'Ctrl+O', run: () => void openDoc() },
       { id: 'save', label: '保存', hint: 'Ctrl+S', run: () => void save() },
       { id: 'save-as', label: '另存为…', hint: 'Ctrl+Shift+S', run: () => void save(true) },
@@ -2511,7 +2543,7 @@ export default function App() {
       { id: 'sample-mech-piston', label: '机构装配：液压缸', run: () => loadMech('piston') },
       { id: 'sample-mech-rocket', label: '机构装配：火箭推力', run: () => loadMech('rocket') },
       { id: 'sample-mech-magnet', label: '机构装配：磁铁（失重）', run: () => loadMech('magnet') },
-      { id: 'symbols', label: '符号公式实验室（独立窗口）…', run: () => void window.chordot?.openSymbolWindow?.() },
+      { id: 'symbols', label: '符号实验室（独立窗口）…', run: () => void window.chordot?.openSymbolWindow?.() },
       { id: 'sample-pendulum', label: '示例：单摆（动力学）', run: loadPendulum },
       {
         id: 'sample-spring',
@@ -2602,8 +2634,23 @@ export default function App() {
       case 'gallery-window':
         openGalleryEntry()
         break
+      case 'tools':
+        openToolsEntry()
+        break
       case 'history':
         void openHistory()
+        break
+      case 'reload':
+        void (async () => {
+          if (!(await confirmDiscardRef.current())) return
+          location.reload()
+        })()
+        break
+      case 'reload-force':
+        location.reload()
+        break
+      case 'symbols':
+        void window.chordot?.openSymbolWindow?.()
         break
       case 'library-add':
         void saveToLibrary()
@@ -2758,7 +2805,6 @@ export default function App() {
           onHide={() => {
             for (const id of state.selected) dispatch({ type: 'toggle-visible', id })
           }}
-          onGroup={() => toast('分组在第二阶段接入')}
           onDuplicate={(ids) => dispatch({ type: 'duplicate', ids })}
           onDeleteIds={(ids) => {
             dispatch({ type: 'select', ids })
@@ -3112,6 +3158,7 @@ export default function App() {
               else if (cmd === 'mech-rocket') loadMech('rocket')
               else if (cmd === 'mech-magnet') loadMech('magnet')
               else if (cmd === 'symbols') void window.chordot?.openSymbolWindow?.()
+              else if (cmd === 'tools') openToolsEntry()
               else if (cmd === 'gallery') openGallerySmart()
               else if (cmd === 'gallery-window') openGalleryEntry()
               else if (cmd === 'textbook') openLabSmart()
@@ -3142,6 +3189,7 @@ export default function App() {
         slow={slow}
         solveMs={state.lastMs}
         source={state.lastSource}
+        error={state.solveError}
         measureText={
           measured && state.selected.length === 2
             ? `距离 ${measured.rows[0]?.value ?? ''}`
@@ -3226,7 +3274,8 @@ export default function App() {
 
       {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
 
-      {state.galleryOpen && (
+      {/* 仅端到端脚本的 ?notour=1 入口保留内嵌方式；产品入口只开独立窗口 */}
+      {testEmbedded && state.galleryOpen && (
         <TemplateGallery
           scene={state.doc.scene}
           file={state.file}
@@ -3239,7 +3288,7 @@ export default function App() {
         <CommandPalette items={paletteItems} onClose={() => dispatch({ type: 'palette', open: false })} />
       )}
 
-      {state.textbookOpen && (
+      {testEmbedded && state.textbookOpen && (
         <Textbook onClose={() => dispatch({ type: 'textbook', open: false })} />
       )}
 

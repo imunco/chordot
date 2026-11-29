@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import appIcon from '../../build/icon.png'
 import type { Settings } from '../settings'
 import type { UpdaterState } from '../updater'
 import { CloseIcon } from './icons'
 import { useEscape } from './useEscape'
+import { useFocusTrap } from './useFocusTrap'
 
 type Tab = 'general' | 'look' | 'update' | 'about'
 
@@ -127,9 +128,12 @@ export function Preferences({
     else onToast('已经是最新版本')
   }
 
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(true, panelRef)
+
   return (
     <div className="gallery" role="dialog" aria-label="设置" onClick={onClose}>
-      <div className="prefs" onClick={(e) => e.stopPropagation()}>
+      <div className="prefs" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <header className="gallery__head">
           <div className="gallery__title">设置</div>
           <button className="iconbtn" title="关闭" onClick={onClose}>
@@ -262,15 +266,6 @@ export function Preferences({
                   onChange={(v) => onChange({ dailyQuote: v })}
                   onText="显示"
                   offText="隐藏"
-                />
-              </Row>
-
-              <Row label="辅助窗口独立" hint="教材实验室 / 模板库默认开独立窗口（验证环境仍用内嵌面板）">
-                <Toggle
-                  on={settings.independentWindows}
-                  onChange={(v) => onChange({ independentWindows: v })}
-                  onText="独立窗口"
-                  offText="内嵌面板"
                 />
               </Row>
 

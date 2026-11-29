@@ -91,9 +91,10 @@ button {
 }
 
 .titlebar__dirty {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-left: -4px;
+  font-size: 11px;
+  color: var(--warning);
+  margin-left: 2px;
+  white-space: nowrap;
 }
 
 /* ───────── 底部工具坞 ───────── */
@@ -221,6 +222,87 @@ button {
   border-radius: var(--r-md);
   box-shadow: var(--shadow-float);
   z-index: 60;
+}
+
+/* 右下角「更多」：分组 + 折叠，保持一屏可读 */
+.menu--more {
+  width: 292px;
+  max-height: min(70vh, 620px);
+  overscroll-behavior: contain;
+}
+
+.menu__group {
+  padding: 8px 14px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-disabled);
+}
+
+.menu__hint {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
+
+.menu__item--new {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.menu__fold {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.menu__fold:hover {
+  background: var(--hover);
+}
+
+.menu__foldmeta {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--text-disabled);
+}
+
+.menu__chev {
+  width: 12px;
+  color: var(--text-disabled);
+  font-size: 10px;
+}
+
+.menu__sub[hidden] {
+  display: none;
+}
+
+.menu__sub {
+  margin: 2px 8px 6px;
+  padding: 4px 0;
+  background: #faf9f6;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.menu__sub .menu__item {
+  height: 29px;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+
+.menu__subhead {
+  padding: 5px 18px 3px;
+  font-size: 10px;
+  color: var(--text-disabled);
 }
 
 .menu__item {
@@ -1770,7 +1852,37 @@ html[data-touch='1'] .gallery__mini-link {
  * 窄窗口（投影仪 1024、临时小窗）：标签让位给图标，按钮同步收窄。
  * 触控模式的规则特异性更高，所以这里要显式再覆盖一次。
  */
-@media (max-width: 1280px) {
+/* 1181–1330：保留中文标签，但把按钮和内边距收紧，避免 1200 宽时挤到批注组 */
+@media (min-width: 1181px) and (max-width: 1330px) {
+  .toolbar {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .toolbar__side,
+  .toolbar__group {
+    gap: 0;
+  }
+  .toolbar__divider {
+    margin: 0 4px;
+  }
+  .tbtn {
+    min-width: 40px;
+    padding: 0 3px;
+  }
+  .tbtn--label {
+    min-width: 48px;
+  }
+  .tbtn__label {
+    font-size: 10.5px;
+  }
+  .toolbar__ink {
+    gap: 2px;
+    padding: 0 3px;
+    margin: 0 2px;
+  }
+}
+
+@media (max-width: 1180px) {
   .tbtn__label {
     display: none;
   }
@@ -3309,6 +3421,22 @@ math-field.fexpr__input {
   font-variant-numeric: tabular-nums;
 }
 
+.statusbar__busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.statusbar__error {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--warning);
+}
+
 .left__empty {
   margin: 0;
   padding: var(--sp-4) var(--sp-3);
@@ -3529,6 +3657,12 @@ math-field.fexpr__input {
 .lab__search:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.lab__search--side {
+  width: auto;
+  margin: 8px 10px 0;
+  flex: 0 0 auto;
 }
 
 .lab__total {
@@ -3934,27 +4068,32 @@ math-field.fexpr__input {
   overflow: hidden;
 }
 
-.lab__stageformula code {
+.lab__formulaexpr {
   flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
   color: var(--accent);
 }
 
-.lab__stageformula span {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+.lab__formulaexpr .katex {
+  font-size: 12px;
+}
+
+.lab__formulasub {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-secondary);
   white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.lab__formulasub .katex {
+  font-size: 10px;
 }
 
 /* 工具条不够宽时只留公式本体：代入值被挤成半个等号比没有更糟，
    数字本来就在右栏读数里，悬停公式还能看完整代入式。
    阈值和上面的 max-width:44% 对齐：再窄下去 44% 也放不下整段代入式 */
 @container (max-width: 880px) {
-  .lab__stageformula span {
+  .lab__formulasub {
     display: none;
   }
 }
@@ -4007,7 +4146,7 @@ math-field.fexpr__input {
 .lab__ctlval i {
   margin-left: 1px;
   font-style: normal;
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -4111,7 +4250,7 @@ math-field.fexpr__input {
 .lab__readvalue i {
   margin-left: 2px;
   font-style: normal;
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -4125,7 +4264,7 @@ math-field.fexpr__input {
 }
 
 .lab__readhint {
-  font-size: 8px;
+  font-size: 9.5px;
   line-height: 1.35;
   color: var(--text-disabled);
 }
@@ -4193,7 +4332,7 @@ math-field.fexpr__input {
 }
 
 .lab__formulalabel {
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: var(--text-disabled);
 }
@@ -4207,7 +4346,7 @@ math-field.fexpr__input {
 .lab__formula em {
   font-style: normal;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   line-height: 1.45;
   color: var(--text-secondary);
   word-break: break-all;
@@ -4215,7 +4354,7 @@ math-field.fexpr__input {
 
 .lab__note {
   margin: 8px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.55;
   color: var(--text-secondary);
 }
@@ -4224,7 +4363,7 @@ math-field.fexpr__input {
   margin: 7px 0 0;
   padding-top: 6px;
   border-top: 1px dashed #e2ded8;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.5;
   color: var(--text-disabled);
 }
@@ -4303,29 +4442,33 @@ math-field.fexpr__input {
 }
 
 .lab__formulas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px;
 }
 
 .lab__fcard {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 5px 10px;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 12px;
   background: #fafaf8;
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
 }
 
-.lab__fcard code {
-  font-family: var(--font-mono);
-  font-size: 12px;
+.lab__fexpr {
+  overflow-x: auto;
   color: var(--accent);
 }
 
-.lab__fcard span {
-  font-size: 9.5px;
+.lab__fexpr .katex {
+  font-size: 14px;
+}
+
+.lab__fcard > span {
+  font-size: 10.5px;
   color: var(--text-secondary);
 }
 
@@ -4408,8 +4551,8 @@ math-field.fexpr__input {
   line-height: 1.6;
   color: var(--text-primary);
   background: #f2f0ec;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
 }
 
 .lab__conclusion b {
@@ -4686,7 +4829,16 @@ math-field.fexpr__input {
 }
 
 .lab--large .lab__readhint {
+  font-size: 12px;
+}
+
+.lab--large .lab__ctlval i,
+.lab--large .lab__readvalue i {
   font-size: 11px;
+}
+
+.lab--large .lab__disclaimer {
+  font-size: 10.5px;
 }
 
 .lab--large .lab__ctlname {
@@ -4732,11 +4884,11 @@ math-field.fexpr__input {
   font-size: 11.5px;
 }
 
-.lab--large .lab__stageformula code {
+.lab--large .lab__formulaexpr .katex {
   font-size: 14px;
 }
 
-.lab--large .lab__stageformula span {
+.lab--large .lab__formulasub .katex {
   font-size: 12px;
 }
 
@@ -4794,6 +4946,14 @@ math-field.fexpr__input {
 
 .lab--solo .lab__side {
   display: none;
+}
+
+.lab--solo:not(.lab--focus) .lab__body {
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+
+.lab--solo:not(.lab--focus) .lab__side {
+  display: flex;
 }
 
 .lab--solo .lab__detail {
@@ -4874,11 +5034,11 @@ math-field.fexpr__input {
   font-size: 12px;
 }
 
-.lab--solo .lab__stageformula code {
-  font-size: 12px;
+.lab--solo .lab__formulaexpr .katex {
+  font-size: 12.5px;
 }
 
-.lab--solo .lab__stageformula span {
+.lab--solo .lab__formulasub .katex {
   font-size: 10.5px;
 }
 
@@ -4966,11 +5126,11 @@ math-field.fexpr__input {
   font-size: 12px;
 }
 
-.lab--solo .lab__fcard code {
+.lab--solo .lab__fexpr .katex {
   font-size: 14px;
 }
 
-.lab--solo .lab__fcard span {
+.lab--solo .lab__fcard > span {
   font-size: 11px;
 }
 
@@ -6984,6 +7144,20 @@ html[data-capturing='1'][data-sheet='1'] .lab__notes {
   accent-color: var(--accent);
 }
 
+.presenttools-bar__hint {
+  font-size: 10px;
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
+
+.presenttools-lens__content,
+.presenttools-lens__stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
 .presenttools-bar__close {
   height: 24px;
   padding: 0 10px;
@@ -6998,4 +7172,35 @@ html[data-capturing='1'][data-sheet='1'] .lab__notes {
 .presenttools-bar__close:hover {
   color: var(--text-primary);
   background: var(--hover);
+}
+
+/* ───────── 公式渲染（KaTeX） ───────── */
+.mathx {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+.mathx--block {
+  display: block;
+}
+
+.mathx--compact .katex {
+  font-size: 1em;
+}
+
+.mathx .katex {
+  font-size: 1.04em;
+}
+
+.mathx .katex-display {
+  margin: 0;
+}
+
+.mathx--plain {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  color: var(--text-secondary);
+  word-break: break-word;
 }

@@ -26,6 +26,8 @@ interface Props {
   file: string
   onPick: (t: Template) => void
   onClose: () => void
+  /** 独立模板库窗口不持有当前课件，不能“存为模板” */
+  canSave?: boolean
 }
 
 interface Row extends Template {
@@ -34,7 +36,7 @@ interface Row extends Template {
 
 import { useEscape } from './useEscape'
 
-export function TemplateGallery({ scene, file, onPick, onClose }: Props) {
+export function TemplateGallery({ scene, file, onPick, onClose, canSave = true }: Props) {
   useEscape(true, onClose)
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState<string>('全部')
@@ -223,9 +225,11 @@ export function TemplateGallery({ scene, file, onPick, onClose }: Props) {
               spellCheck={false}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <button className="btn gallery__save" onClick={saveCurrentAsTemplate}>
-              存为模板
-            </button>
+            {canSave && (
+              <button className="btn gallery__save" onClick={saveCurrentAsTemplate}>
+                存为模板
+              </button>
+            )}
             <button className="btn gallery__save" onClick={exportPack} title="把自定义模板导出为 .chordotpack">
               导出
             </button>

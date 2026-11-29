@@ -35,8 +35,6 @@ export interface Settings {
   quoteCategory: string
   /** 本地错误日志开关 */
   errorLog: boolean
-  /** 教材 / 模板库默认开独立窗口（关掉则回落到内嵌面板） */
-  independentWindows: boolean
   /** 界面主题：纸面（默认）/ 液态玻璃 */
   theme: ThemeId
   /** 批注：上次用的颜色 / 粗细 / 笔型 */
@@ -76,7 +74,6 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyQuote: true,
   quoteCategory: 'k',
   errorLog: true,
-  independentWindows: true,
   theme: 'paper',
   penColor: '#9a5b4a',
   penWidth: 2.5,
@@ -116,7 +113,6 @@ export function loadSettings(): Settings {
       quoteCategory:
         typeof p.quoteCategory === 'string' && /^[a-l]$/.test(p.quoteCategory) ? p.quoteCategory : 'k',
       errorLog: typeof p.errorLog === 'boolean' ? p.errorLog : true,
-      independentWindows: typeof p.independentWindows === 'boolean' ? p.independentWindows : true,
       theme: p.theme === 'glass' ? 'glass' : 'paper',
       penColor: typeof p.penColor === 'string' && /^#[0-9a-f]{6}$/i.test(p.penColor) ? p.penColor : DEFAULT_SETTINGS.penColor,
       penWidth: num(p.penWidth, 1, 8, DEFAULT_SETTINGS.penWidth),

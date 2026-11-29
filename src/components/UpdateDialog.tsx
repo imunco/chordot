@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import { CloseIcon } from './icons'
 
 import { useEscape } from './useEscape'
+import { useFocusTrap } from './useFocusTrap'
 
 interface Props {
   result: UpdateCheckResult
@@ -22,13 +24,15 @@ const mb = (n: number) => (n > 0 ? `${(n / 1048576).toFixed(1)} MB` : '')
 
 export function UpdateDialog(p: Props) {
   useEscape(true, p.onClose)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(true, panelRef)
   const total = p.total || 0
   const pct = total > 0 ? Math.min(100, Math.round((p.received / total) * 100)) : 0
   const ready = Boolean(p.filePath)
 
   return (
     <div className="gallery update" role="dialog" aria-label="发现新版本" onClick={p.onClose}>
-      <div className="update__card" onClick={(e) => e.stopPropagation()}>
+      <div className="update__card" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <header className="update__head">
           <div>
             <div className="update__title">发现新版本 {p.result.latest}</div>

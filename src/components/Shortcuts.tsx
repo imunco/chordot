@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { CloseIcon } from './icons'
+import { useFocusTrap } from './useFocusTrap'
 
 const GROUPS: { title: string; rows: [string, string][] }[] = [
   {
@@ -48,9 +50,11 @@ import { useEscape } from './useEscape'
 
 export function Shortcuts({ onClose }: { onClose: () => void }) {
   useEscape(true, onClose)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(true, panelRef)
   return (
     <div className="gallery" role="dialog" aria-label="快捷键" onClick={onClose}>
-      <div className="prefs shortcuts" onClick={(e) => e.stopPropagation()}>
+      <div className="prefs shortcuts" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <header className="gallery__head">
           <div className="gallery__title">快捷键</div>
           <button className="iconbtn" title="关闭" onClick={onClose}>

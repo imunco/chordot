@@ -27,7 +27,7 @@ const HELPERS = `
   window.__openPrefs = async () => {
     document.querySelector('.toolbar__menu-anchor .tbtn').click();
     await new Promise(r => setTimeout(r, 150));
-    [...document.querySelectorAll('.menu__item')].find(b => b.textContent.includes('首选项')).click();
+    [...document.querySelectorAll('.menu__item')].find(b => b.textContent.includes('设置')).click();
     await new Promise(r => setTimeout(r, 350));
     return !!document.querySelector('.prefs');
   };

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { StarterCanvas } from '../model/starters'
 import { STARTERS, starterOf, starterScene } from '../model/starters'
 import { Thumb } from './Thumb'
 import { useEscape } from './useEscape'
+import { useFocusTrap } from './useFocusTrap'
 
 /**
  * 新建课件的属性对话框。
@@ -108,6 +109,8 @@ export function NewDocDialog({ initial, onCancel, onCreate }: Props) {
   const [note, setNote] = useState(initial.note ?? '')
 
   useEscape(true, onCancel)
+  const panelRef = useRef<HTMLFormElement>(null)
+  useFocusTrap(true, panelRef)
 
   const pickCanvas = (id: StarterCanvas) => {
     setCanvas(id)
@@ -135,6 +138,7 @@ export function NewDocDialog({ initial, onCancel, onCreate }: Props) {
     <div className="newdoc" data-newdoc="1" role="dialog" aria-modal="true" aria-label="新建课件">
       <div className="newdoc__mask" onClick={onCancel} />
       <form
+        ref={panelRef}
         className="newdoc__panel"
         onSubmit={(e) => {
           e.preventDefault()

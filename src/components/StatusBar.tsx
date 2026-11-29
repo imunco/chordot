@@ -11,6 +11,8 @@ interface Props {
   slow: boolean
   solveMs: number
   source: Solution['source'] | null
+  /** 求解失败时给老师一句能看懂的话，不要只留上一次结果 */
+  error?: string | null
   /** 选中两个点时直接在状态栏给出距离，不用打开右栏 */
   measureText?: string
   /** 右栏是否展开：没展开时提示按 P */
@@ -28,6 +30,7 @@ export function StatusBar({
   slow,
   solveMs,
   source,
+  error,
   measureText,
   rightOpen,
   onToggleMode,
@@ -38,8 +41,19 @@ export function StatusBar({
         <button className="modebtn" title="切换模式 M" onClick={onToggleMode}>
           {mode === 'physics' ? '物理模式' : '数学模式'}
         </button>
-        {busy && <span className="calc-dot" data-slow={slow} />}
+        {busy && (
+          <span className="statusbar__busy">
+            <span className="calc-dot" data-slow={slow} />
+            {slow ? '求解较慢' : '求解中'}
+          </span>
+        )}
         <span className="sep">·</span>
+        {error && (
+          <span className="statusbar__error" title={error}>
+            求解失败：{error}
+          </span>
+        )}
+        {error && <span className="sep">·</span>}
         <span>
           {selectedCount > 0
             ? `已选 ${selectedCount} 个对象${rightOpen ? '' : '（按 P 看属性）'}`
@@ -59,12 +73,11 @@ export function StatusBar({
             </span>
           </>
         )}
-        {!busy && source && (
+        {!busy && !error && source && (
           <>
             <span className="sep">·</span>
-            <span title="内核求解耗时">
-              内核 {solveMs < 10 ? solveMs.toFixed(1) : Math.round(solveMs)} ms
-              {source === 'wasm' ? ' · WASM' : ''}
+            <span title="求解耗时">
+              求解 {solveMs < 10 ? solveMs.toFixed(1) : Math.round(solveMs)} ms
             </span>
           </>
         )}

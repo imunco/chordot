@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('chordot', {
 
   /** 独立模板库窗口 */
   openGalleryWindow: () => ipcRenderer.invoke('gallery:open-window'),
+  openToolsWindow: () => ipcRenderer.invoke('tools:open-window'),
   galleryPick: (payload) => ipcRenderer.invoke('gallery:pick', payload),
   onGalleryPick: (cb) => {
     const handler = (_e, payload) => cb(payload || { scene: null, file: null })

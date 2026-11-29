@@ -146,7 +146,7 @@ export function Txt({
     <text
       x={x}
       y={y}
-      fontSize={size * scale}
+      fontSize={Math.max(size, 9.5) * scale}
       fontWeight={bold ? 600 : 400}
       fill={color}
       fontFamily={mono ? MONO : FONT}
