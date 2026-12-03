@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 /**
  * 随机点名 / 分组。
@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 type Mode = 'pick' | 'group'
 
 const NAMES_KEY = 'chordot.toolkit.names'
+const GROUP_COLORS = ['#3d5a66', '#9a5b4a', '#4a6b55', '#7a5f8a', '#b08a3e', '#2f6f9f']
 const SAMPLE = Array.from({ length: 40 }, (_, i) => String(i + 1).padStart(2, '0') + ' 号').join('\n')
 
 function parseNames(text: string): string[] {
@@ -55,7 +56,9 @@ export function RandomPicker() {
   const [drawn, setDrawn] = useState<string[]>([])
   const [history, setHistory] = useState<string[]>([])
   const [display, setDisplay] = useState('准备')
+  const [picks, setPicks] = useState<string[]>([])
   const [rolling, setRolling] = useState(false)
+  const [drawCount, setDrawCount] = useState(1)
   const [noRepeat, setNoRepeat] = useState(true)
   const [groupCount, setGroupCount] = useState(4)
   const [groups, setGroups] = useState<string[][]>([])
@@ -93,18 +96,21 @@ export function RandomPicker() {
       setDisplay('已全部抽完')
       return
     }
+    const count = Math.max(1, Math.min(drawCount, pool.length))
     setRolling(true)
+    setPicks([])
     setDisplay(pool[randomInt(pool.length)])
     intervalRef.current = window.setInterval(() => {
       setDisplay(pool[randomInt(pool.length)])
     }, 55)
     timeoutRef.current = window.setTimeout(() => {
       window.clearInterval(intervalRef.current)
-      const pick = pool[randomInt(pool.length)]
-      setDisplay(pick)
+      const chosen = shuffle(pool).slice(0, count)
+      setPicks(chosen)
+      setDisplay(chosen.join('、'))
       setRolling(false)
-      if (noRepeat) setDrawn((prev) => (prev.includes(pick) ? prev : [...prev, pick]))
-      setHistory((prev) => [pick, ...prev.filter((x) => x !== pick)].slice(0, 12))
+      if (noRepeat) setDrawn((prev) => [...prev, ...chosen.filter((n) => !prev.includes(n))])
+      setHistory((prev) => [...chosen, ...prev.filter((x) => !chosen.includes(x))].slice(0, 12))
     }, 1050)
   }
 
@@ -114,6 +120,7 @@ export function RandomPicker() {
     setRolling(false)
     setDrawn([])
     setHistory([])
+    setPicks([])
     setDisplay('准备')
   }
 
@@ -227,13 +234,39 @@ export function RandomPicker() {
                 <b>抽到的同学</b>
                 <span>{noRepeat ? '不重复抽取' : '可重复抽取'}</span>
               </div>
-              <label className="tk-check">
-                <input type="checkbox" checked={noRepeat} onChange={(e) => setNoRepeat(e.target.checked)} />
-                不重复
-              </label>
+              <div className="tk-random__stageopts">
+                <div className="tk-random__count" role="group" aria-label="每次抽几位">
+                  {[1, 3, 5].map((n) => (
+                    <button key={n} type="button" data-active={drawCount === n} onClick={() => setDrawCount(n)}>
+                      {n} 人
+                    </button>
+                  ))}
+                </div>
+                <label className="tk-check">
+                  <input type="checkbox" checked={noRepeat} onChange={(e) => setNoRepeat(e.target.checked)} />
+                  不重复
+                </label>
+              </div>
+            </div>
+            <div className="tk-random__progressrow">
+              <div className="tk-random__progress" aria-hidden="true">
+                <i style={{ width: (names.length ? (drawn.length / names.length) * 100 : 0) + '%' }} />
+              </div>
+              <span>已抽 {drawn.length} / {names.length}</span>
             </div>
             <div className={'tk-random__result' + (rolling ? ' is-rolling' : '')} aria-live="polite">
-              {display}
+              {names.length === 0 && !rolling ? (
+                <div className="tk-random__wait">
+                  <b>名单还空着</b>
+                  <p>在左边每行写一个名字，或点「载入 40 人示例」。</p>
+                </div>
+              ) : picks.length > 0 && !rolling ? (
+                <div className="tk-random__names">
+                  {picks.map((n) => <span key={n} className="tk-random__name">{n}</span>)}
+                </div>
+              ) : (
+                <span className="tk-random__rolling">{display}</span>
+              )}
             </div>
             <div className="tk-random__actions">
               <button
@@ -291,9 +324,11 @@ export function RandomPicker() {
               <>
                 <div className="tk-random__groups">
                   {groups.map((g, i) => (
-                    <div key={i} className="tk-random__group">
+                    <div key={i} className="tk-random__group" style={{ '--gc': GROUP_COLORS[i % GROUP_COLORS.length] } as CSSProperties}>
                       <div className="tk-random__groupname">第 {i + 1} 组 <span>{g.length} 人</span></div>
-                      <div className="tk-random__groupnames">{g.join('、')}</div>
+                      <div className="tk-random__groupnames">
+                        {g.map((n) => <span key={n} className="tk-random__member">{n}</span>)}
+                      </div>
                     </div>
                   ))}
                 </div>

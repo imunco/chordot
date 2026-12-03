@@ -16,6 +16,7 @@ export function UnitConverter() {
   const [raw, setRaw] = useState('1')
   const [sig, setSig] = useState(6)
   const [copied, setCopied] = useState(false)
+  const [spin, setSpin] = useState(false)
   const [query, setQuery] = useState('')
 
   const input = Number(raw)
@@ -76,6 +77,27 @@ export function UnitConverter() {
     setFrom(to)
     setTo(from)
     if (result !== null) setRaw(String(Number(result.toPrecision(sig))))
+    setSpin(true)
+    window.setTimeout(() => setSpin(false), 360)
+  }
+
+  const common = [
+    { label: '1 m = 100 cm', catId: 'length', from: 'm', to: 'cm', value: '1' },
+    { label: '1 kg = 2 斤', catId: 'mass', from: 'kg', to: 'jin', value: '1' },
+    { label: '1 kgf ≈ 9.81 N', catId: 'force', from: 'kgf', to: 'n', value: '1' },
+    { label: '1 atm ≈ 101.3 kPa', catId: 'pressure', from: 'atm', to: 'kpa', value: '1' },
+    { label: '1 kWh = 3.6×10⁶ J', catId: 'energy', from: 'kwh', to: 'j', value: '1' },
+    { label: '100 °C = 212 °F', catId: 'temperature', from: 'c', to: 'f', value: '100' },
+  ]
+
+  const applyCommon = (item: (typeof common)[number]) => {
+    const next = UNIT_CATEGORIES.find((c) => c.id === item.catId)
+    if (!next) return
+    setCatId(next.id)
+    setFrom(item.from)
+    setTo(item.to)
+    setRaw(item.value)
+    setQuery('')
   }
 
   const copy = async () => {
@@ -120,6 +142,21 @@ export function UnitConverter() {
         ))}
       </div>
 
+      <div className="tk-units__common" aria-label="常用换算">
+        <span className="tk-units__commonlabel">常用</span>
+        {common.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            className="tk-units__commonbtn"
+            data-active={cat.id === item.catId && from === item.from && to === item.to}
+            onClick={() => applyCommon(item)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="tk-units__main">
         <div className="tk-card tk-units__card">
           <div className="tk-units__row">
@@ -138,7 +175,7 @@ export function UnitConverter() {
                 ))}
               </select>
             </label>
-            <button type="button" className="tk-swap" onClick={swap} title="交换单位">⇄</button>
+            <button type="button" className="tk-swap" data-spin={spin} onClick={swap} title="交换单位">⇄</button>
             <label className="tk-field">
               <span>到</span>
               <div className={'tk-units__result' + (badTemperature ? ' is-bad' : '')}>
@@ -150,6 +187,12 @@ export function UnitConverter() {
                 ))}
               </select>
             </label>
+          </div>
+
+          <div className="tk-units__equation">
+            <b>{raw || '0'} <i>{fromUnit?.symbol}</i></b>
+            <span>=</span>
+            <b>{badTemperature ? '—' : result === null ? '—' : formatNumber(result, sig)} <i>{toUnit?.symbol}</i></b>
           </div>
 
           <div className="tk-units__meta">

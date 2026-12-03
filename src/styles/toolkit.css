@@ -1756,7 +1756,7 @@ html[data-theme='glass'] .tk-card {
 }
 
 /* ── 响应式 ── */
-@media (max-width: 1180px) {
+@media (max-width: 1080px) {
   .tk__body {
     grid-template-columns: 196px minmax(0, 1fr);
   }
@@ -2014,7 +2014,7 @@ math-field.tk-latex__field {
   color: var(--text-disabled);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1080px) {
   .tk-latex {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2349,3 +2349,2158 @@ math-field.tk-calc__expr:focus-within {
   border-bottom-color: var(--accent);
 }
 
+
+
+/* ═══════════════════════════════════════════════════════════════
+   2026-12 · 工具台视觉升级：纸面点阵、编号导航、工具头、总览
+   ═══════════════════════════════════════════════════════════════ */
+
+.tk {
+  background-color: #f7f4ed;
+  background-image:
+    radial-gradient(rgba(61, 90, 102, 0.055) 0.7px, transparent 0.7px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(250, 248, 243, 0.9));
+  background-size: 18px 18px, auto;
+}
+
+html[data-theme='glass'] .tk {
+  background-color: var(--canvas-bg);
+  background-image:
+    radial-gradient(rgba(61, 90, 102, 0.04) 0.7px, transparent 0.7px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(248, 249, 247, 0.82));
+  background-size: 18px 18px, auto;
+}
+
+.tk__head {
+  flex-basis: 72px;
+  padding: 0 22px;
+  background: rgba(252, 250, 245, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.tk__brand {
+  gap: 12px;
+}
+
+.tk__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background:
+    linear-gradient(145deg, #466773, #334f5b);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 5px 14px rgba(45, 70, 80, 0.18);
+  font-size: 11.5px;
+}
+
+.tk__brandtext h1 {
+  font-size: 18px;
+  letter-spacing: 0.015em;
+}
+
+.tk__brandtext p {
+  font-size: 11.5px;
+}
+
+.tk__clock {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+  line-height: 1.25;
+  user-select: none;
+}
+
+.tk__clock b {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk__clock span {
+  font-size: 10.5px;
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
+
+.tk__headmeta {
+  gap: 10px;
+}
+
+.tk__allbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: #fffdf9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background var(--t), border-color var(--t), transform var(--t);
+}
+
+.tk__allbtn:hover {
+  background: #fff;
+  border-color: var(--border-strong);
+}
+
+.tk__allbtn:active {
+  transform: translateY(1px);
+}
+
+.tk__privacy {
+  font-size: 11px;
+}
+
+/* 左侧：编号导航 */
+.tk__body {
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+
+.tk__nav {
+  padding: 14px 12px;
+  background: rgba(246, 243, 236, 0.9);
+  gap: 3px;
+}
+
+.tk__navhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px 10px;
+  color: var(--text-disabled);
+}
+
+.tk__navhead span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+}
+
+.tk__navhead b {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.tk__navitem {
+  position: relative;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 9px 8px 7px;
+  border-radius: 8px;
+}
+
+.tk__navitem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.tk__navitem[data-active='true'] {
+  background: #fffdf9;
+  border-color: #e2dcd0;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 5px 16px rgba(60, 50, 40, 0.045);
+}
+
+.tk__navitem[data-active='true']::before {
+  background: var(--accent);
+}
+
+.tk__navno {
+  flex: none;
+  width: 18px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-disabled);
+  letter-spacing: 0.02em;
+}
+
+.tk__navitem[data-active='true'] .tk__navno {
+  color: var(--accent);
+}
+
+.tk__navicon {
+  width: 22px;
+  height: 22px;
+}
+
+.tk__navtext b {
+  font-size: 12.5px;
+}
+
+.tk__navtext i {
+  font-size: 10.5px;
+}
+
+.tk__navfoot {
+  padding: 12px 6px 4px;
+}
+
+.tk__navquick {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: #fffdf9;
+  border: 1px solid #e6e0d4;
+  border-radius: 8px;
+}
+
+.tk__navquick b {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-disabled);
+}
+
+.tk__navquick button {
+  height: 27px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: var(--accent);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tk__navquick button:hover {
+  background: var(--accent-soft);
+  border-color: rgba(61, 90, 102, 0.14);
+}
+
+.tk__navfoot p {
+  font-size: 10.5px;
+}
+
+/* 主区：点阵纸 + 工具头 */
+.tk__main {
+  padding: 20px 26px 28px;
+  background-image: radial-gradient(rgba(61, 90, 102, 0.045) 0.65px, transparent 0.65px);
+  background-size: 20px 20px;
+}
+
+.tk__mainhead {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(220px, 320px);
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(61, 90, 102, 0.1);
+}
+
+.tk__toolno {
+  font-family: var(--font-mono);
+  font-size: 38px;
+  font-weight: 300;
+  line-height: 0.95;
+  color: rgba(61, 90, 102, 0.24);
+  letter-spacing: -0.04em;
+}
+
+.tk__tooltitle {
+  min-width: 0;
+}
+
+.tk__kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--text-disabled);
+}
+
+.tk__tooltitle h2 {
+  margin: 3px 0 0;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tk__tooltitle p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tk__usage {
+  align-self: end;
+  padding: 9px 11px;
+  background: rgba(255, 253, 248, 0.8);
+  border: 1px solid #e6e0d4;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+
+.tk__usage span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-disabled);
+}
+
+.tk__usage b {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tk__tool {
+  animation: tk-tool-in 260ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@keyframes tk-tool-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 全部工具总览 */
+.tk-launcher {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: rgba(38, 45, 47, 0.28);
+  backdrop-filter: blur(3px);
+}
+
+.tk-launcher__panel {
+  width: min(980px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px 24px 24px;
+  background: #fbf9f4;
+  border: 1px solid #e0d9cc;
+  border-radius: 12px;
+  box-shadow: 0 24px 70px rgba(38, 36, 31, 0.22);
+}
+
+.tk-launcher__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.tk-launcher__head h2 {
+  margin: 3px 0 0;
+  font-size: 24px;
+}
+
+.tk-launcher__head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tk-launcher__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tk-launcher__card {
+  position: relative;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 14px 12px;
+  text-align: left;
+  background: #fffdf9;
+  border: 1px solid #e5dfd3;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: transform var(--t), box-shadow var(--t), border-color var(--t);
+}
+
+.tk-launcher__card:hover {
+  transform: translateY(-2px);
+  border-color: #cfc6b6;
+  box-shadow: 0 10px 24px rgba(60, 50, 40, 0.08);
+}
+
+.tk-launcher__card[data-active='true'] {
+  border-color: rgba(61, 90, 102, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(61, 90, 102, 0.18);
+}
+
+.tk-launcher__no {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-disabled);
+}
+
+.tk-launcher__icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.tk-launcher__card b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tk-launcher__card i {
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tk-launcher__card em {
+  margin-top: auto;
+  font-style: normal;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-disabled);
+}
+
+@media (max-width: 1280px) {
+  .tk__clock {
+    display: none;
+  }
+  .tk__mainhead {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .tk__usage {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .tk-launcher__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .tk__body {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+  .tk__allbtn span {
+    display: none;
+  }
+  .tk__privacy {
+    display: none;
+  }
+  .tk__main {
+    padding: 18px 18px 24px;
+  }
+  .tk__toolno {
+    font-size: 30px;
+  }
+  .tk__tooltitle h2 {
+    font-size: 21px;
+  }
+  .tk-launcher__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk__tool,
+  .tk-launcher__card {
+    animation: none;
+    transition: none;
+  }
+}
+
+
+/* ── 计算器：纸带式显示 + 常量卡 + 历史栏 ── */
+.tk-calc {
+  grid-template-columns: minmax(0, 1fr) 322px;
+  gap: 14px;
+}
+
+.tk-calc__display {
+  padding: 12px 16px 10px;
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 8px 24px rgba(60, 50, 40, 0.035);
+}
+
+.tk-calc__tapetop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tk-calc__mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tk-calc__label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--text-disabled);
+}
+
+.tk-calc__modes {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  background: #f1ede4;
+  border-radius: 6px;
+}
+
+.tk-calc__modes button {
+  height: 22px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tk-calc__modes button[data-active='true'] {
+  color: var(--accent);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(60, 50, 40, 0.1);
+}
+
+.tk-calc__modehint {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.tk-calc__tapeactions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tk-calc__tapehint {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-disabled);
+}
+
+.tk-calc__copy {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid #ddd6c8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tk-calc__copy:hover {
+  background: var(--accent-soft);
+}
+
+.tk-calc__exprhost {
+  min-height: 40px;
+  margin-top: 6px;
+  position: relative;
+}
+
+.tk-calc__resultrow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 54px;
+}
+
+.tk-calc__eq {
+  padding-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 300;
+  color: #b9b2a4;
+}
+
+.tk-calc__result {
+  margin-top: 0;
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-calc__metaline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 16px;
+  min-height: 18px;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-disabled);
+}
+
+.tk-calc__metaline b {
+  margin-right: 5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.tk-calc__metahint {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  color: var(--text-disabled);
+}
+
+.tk-calc__quick {
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.tk-calc__quicklabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.tk-calc__quickbtn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: #fffdf8;
+}
+
+.tk-calc__quickbtn b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tk-calc__quickbtn i {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--text-disabled);
+}
+
+.tk-calc__keys {
+  gap: 5px;
+}
+
+.tk-calc__key {
+  height: 40px;
+  border-radius: 7px;
+  background: #fffdf8;
+  border-color: #e5dfd4;
+}
+
+.tk-calc__key--num {
+  font-size: 16px;
+}
+
+.tk-calc__key--fn {
+  font-size: 11.5px;
+}
+
+.tk-calc__history {
+  padding: 14px 12px 12px;
+  background: #fffdf8;
+  border: 1px solid #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03);
+}
+
+.tk-calc__historyhead {
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.tk-calc__historyhead > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tk-calc__historyhead b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tk-calc__count {
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+  background: #f2eee5;
+  border-radius: 999px;
+}
+
+.tk-calc__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 14px;
+  text-align: center;
+  border: 1px dashed #e2dbcf;
+  border-radius: 8px;
+}
+
+.tk-calc__emptyicon {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: #c8bfae;
+}
+
+.tk-calc__empty b {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tk-calc__empty p {
+  margin: 3px 0 0;
+  max-width: 200px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--text-disabled);
+}
+
+.tk-calc__hlist {
+  max-height: 330px;
+}
+
+.tk-calc__hitem {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 4px;
+  padding: 7px 6px;
+  border-radius: 6px;
+}
+
+.tk-calc__hno {
+  grid-row: 1 / span 2;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: #c8bfae;
+  padding-top: 2px;
+}
+
+.tk-calc__hitem span:nth-child(2) {
+  font-size: 11px;
+}
+
+.tk-calc__hitem b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tk-calc__examples {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.tk-calc__examplegrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tk-calc__example {
+  padding: 6px 7px;
+  font-size: 10.5px;
+  background: #fbf8f1;
+  border: 1px solid #ece6da;
+  border-radius: 5px;
+}
+
+.tk-calc__example:hover {
+  color: var(--accent);
+  background: #fff;
+  border-color: #d8d0c0;
+}
+
+@media (max-width: 1280px) {
+  .tk-calc {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .tk-calc__result {
+    font-size: 38px;
+  }
+}
+
+
+/* ── 函数图像：交点 / 描点 / 示例卡 ── */
+.tk-graph__crosspill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-secondary);
+  background: #fffdf8;
+  border: 1px solid #e5dfd3;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tk-graph__presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.tk-graph__preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 6px 5px;
+  text-align: left;
+  background: #fffdf8;
+  border: 1px solid #e7e1d5;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color var(--t), transform var(--t), box-shadow var(--t);
+}
+
+.tk-graph__preset:hover {
+  transform: translateY(-1px);
+  border-color: #cfc6b5;
+  box-shadow: 0 4px 10px rgba(60, 50, 40, 0.055);
+}
+
+.tk-graph__preset b {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tk-graph__preset i {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--text-disabled);
+}
+
+.tk-graph__spark {
+  width: 100%;
+  height: 18px;
+  overflow: visible;
+}
+
+.tk-graph__panel {
+  margin-top: 10px;
+  padding: 10px 10px 9px;
+  background: #fbf8f1;
+  border: 1px solid #e8e2d6;
+  border-radius: 8px;
+}
+
+.tk-graph__panel .tk-sectionhead {
+  margin-bottom: 7px;
+}
+
+.tk-graph__crosslist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tk-graph__crossrow {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  height: 27px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tk-graph__crossrow:hover {
+  background: #fff;
+  border-color: #e2dbcf;
+}
+
+.tk-graph__crossrow i,
+.tk-graph__pinval i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tk-graph__crossrow b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.tk-graph__pinx {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.tk-graph__pinvals {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.tk-graph__pinval {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+}
+
+.tk-graph__pinval em {
+  overflow: hidden;
+  font-style: normal;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk-graph__pinval b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tk-graph__canvas {
+  background: #fbf8f1;
+  border-radius: 10px;
+}
+
+@media (max-width: 1280px) {
+  .tk-graph__presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+/* ── 课堂计时：环节卡 / 结束时刻 / 投影 ── */
+.tk-timer__stage {
+  min-height: 520px;
+  padding: 26px 28px;
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 10px 30px rgba(60, 50, 40, 0.035);
+}
+
+.tk-timer__dial {
+  width: 320px;
+  height: 320px;
+  background: #fbf8f1;
+  border-color: #e5dfd3;
+}
+
+.tk-timer__display {
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-timer__scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.tk-timer__scene {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 10px;
+  text-align: left;
+  background: #fbf8f1;
+  border: 1px solid #e8e2d6;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color var(--t), background var(--t), transform var(--t);
+}
+
+.tk-timer__scene:hover {
+  transform: translateY(-1px);
+  background: #fff;
+  border-color: #d5cdbe;
+}
+
+.tk-timer__scene[data-active='true'] {
+  background: #fff;
+  border-color: rgba(61, 90, 102, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(61, 90, 102, 0.12);
+}
+
+.tk-timer__scene b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tk-timer__scene span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-disabled);
+}
+
+.tk-timer__endrow {
+  display: flex;
+  gap: 22px;
+  padding-top: 10px;
+  border-top: 1px dashed #e5dfd3;
+}
+
+.tk-timer__endrow div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tk-timer__endrow span {
+  font-size: 10px;
+  color: var(--text-disabled);
+}
+
+.tk-timer__endrow b {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-timer__project {
+  color: var(--accent);
+  border-color: #d8d0c0;
+  background: #fffdf8;
+}
+
+.tk-timer__dial[data-warning='true'] .tk-timer__ring circle:nth-of-type(2) {
+  stroke: #a9604d !important;
+}
+
+.tk-timer__dial[data-warning='true'] .tk-timer__badge {
+  color: #7a4a3d;
+  background: #f3e7df;
+}
+
+.tk-timer__exit {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 120;
+  height: 34px;
+  padding: 0 13px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(61, 90, 102, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tk-timer__exit:hover {
+  background: rgba(45, 70, 80, 0.96);
+}
+
+/* 投影：只留计时表盘与最小控制 */
+html[data-timer-projection] .tk__head,
+html[data-timer-projection] .tk__nav,
+html[data-timer-projection] .tk__foot,
+html[data-timer-projection] .tk__mainhead {
+  display: none;
+}
+
+html[data-timer-projection] .tk__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-timer-projection] .tk__main {
+  padding: 0;
+  background-image: none;
+}
+
+html[data-timer-projection] .tk__tool {
+  height: 100vh;
+}
+
+html[data-timer-projection] .tk-timer {
+  height: 100vh;
+}
+
+html[data-timer-projection] .tk-timer__top,
+html[data-timer-projection] .tk-timer__setup,
+html[data-timer-projection] .tk-timer__laps,
+html[data-timer-projection] .tk-timer__stats,
+html[data-timer-projection] .tk-timer__hint,
+html[data-timer-projection] .tk-timer__aside {
+  display: none;
+}
+
+html[data-timer-projection] .tk-timer__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 100vh;
+  padding: 40px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-timer-projection] .tk-timer__dial {
+  width: min(62vh, 600px);
+  height: min(62vh, 600px);
+  border-color: #d8d0c0;
+  box-shadow: 0 20px 60px rgba(60, 50, 40, 0.08);
+}
+
+html[data-timer-projection] .tk-timer__display {
+  font-size: clamp(54px, 7vw, 92px);
+}
+
+html[data-timer-projection] .tk-timer__panel {
+  width: min(820px, 92vw);
+  align-items: center;
+  padding: 0;
+  text-align: center;
+}
+
+html[data-timer-projection] .tk-timer__head {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+html[data-timer-projection] .tk-timer__head h3 {
+  font-size: 22px;
+}
+
+html[data-timer-projection] .tk-timer__actions {
+  justify-content: center;
+}
+
+html[data-timer-projection] .tk-timer__actions .tk-btn {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .tk-timer__scenes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tk-timer__stage {
+    min-height: 0;
+  }
+}
+
+
+/* ── 随机点名：抽签卡 / 进度 / 分组色 ── */
+.tk-random__stage {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 10px 26px rgba(60, 50, 40, 0.035);
+}
+
+.tk-random__stagehead {
+  align-items: flex-start;
+}
+
+.tk-random__stageopts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tk-random__count {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  background: #f1ede4;
+  border-radius: 6px;
+}
+
+.tk-random__count button {
+  height: 23px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tk-random__count button[data-active='true'] {
+  color: var(--accent);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(60, 50, 40, 0.1);
+}
+
+.tk-random__progress {
+  position: relative;
+  height: 18px;
+  margin: 4px 0 0;
+  overflow: hidden;
+  background: #f1ede4;
+  border-radius: 999px;
+}
+
+.tk-random__progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(61, 90, 102, 0.75), rgba(74, 107, 85, 0.7));
+  border-radius: 999px;
+  transition: width 300ms ease;
+}
+
+.tk-random__progress span {
+  position: relative;
+  display: block;
+  padding: 0 9px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 18px;
+  color: #fff;
+  text-align: right;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+}
+
+.tk-random__result {
+  min-height: 210px;
+  margin-top: 4px;
+  padding: 22px;
+  background:
+    radial-gradient(rgba(61, 90, 102, 0.05) 0.7px, transparent 0.7px),
+    #fbf8f1;
+  background-size: 16px 16px, auto;
+  border: 1px solid #ddd6c8;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.tk-random__names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tk-random__name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  padding: 12px 18px;
+  font-size: clamp(24px, 3.4vw, 44px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background: #fffdf8;
+  border: 1px solid #d9d1c2;
+  border-radius: 8px;
+  box-shadow: 0 6px 0 #ece6da, 0 10px 20px rgba(60, 50, 40, 0.08);
+  transform: rotate(-1.2deg);
+}
+
+.tk-random__name:nth-child(even) {
+  transform: rotate(1.1deg);
+}
+
+.tk-random__name:nth-child(n + 2) {
+  font-size: clamp(20px, 2.4vw, 32px);
+  box-shadow: 0 4px 0 #ece6da, 0 8px 16px rgba(60, 50, 40, 0.06);
+}
+
+.tk-random__rolling {
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+}
+
+.tk-random__group {
+  padding: 10px 11px;
+  background: #fffdf8;
+  border: 1px solid #e5dfd3;
+  border-left: 3px solid var(--gc, var(--accent));
+  border-radius: 7px;
+}
+
+.tk-random__groupname b,
+.tk-random__groupname {
+  color: var(--text-primary);
+}
+
+.tk-random__groupnames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.tk-random__member {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: #f7f3ea;
+  border-radius: 4px;
+}
+
+.tk-random__list {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+}
+
+.tk-random__textarea {
+  background: #fbf8f1;
+}
+
+
+/* ── 单位换算：常用卡 / 等式 / 交换动画 ── */
+.tk-units__common {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 10px;
+}
+
+.tk-units__commonlabel {
+  margin-right: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-disabled);
+}
+
+.tk-units__commonbtn {
+  height: 27px;
+  padding: 0 9px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: #fffdf8;
+  border: 1px solid #e5dfd3;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background var(--t);
+}
+
+.tk-units__commonbtn:hover,
+.tk-units__commonbtn[data-active='true'] {
+  color: var(--accent);
+  background: #fff;
+  border-color: #cfc6b5;
+}
+
+.tk-units__card,
+.tk-units__tablecard {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 8px 24px rgba(60, 50, 40, 0.03);
+}
+
+.tk-units__equation {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0 6px;
+  padding: 12px;
+  background: #fbf8f1;
+  border: 1px solid #ece6da;
+  border-radius: 8px;
+}
+
+.tk-units__equation b {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.tk-units__equation b i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-disabled);
+}
+
+.tk-units__equation span {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: #b9b2a4;
+}
+
+.tk-swap {
+  transition: transform 160ms ease, background var(--t), color var(--t);
+}
+
+.tk-swap[data-spin='true'] {
+  transform: rotate(180deg);
+}
+
+.tk-units__result {
+  font-size: 34px;
+}
+
+.tk-units__tablecard {
+  align-self: start;
+}
+
+.tk-units__trow {
+  border-radius: 5px;
+}
+
+.tk-units__trow[data-active='true'] {
+  border-color: rgba(61, 90, 102, 0.18);
+  background: #fff;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+
+/* ── 公式速查：收藏 / 常用 / 导航 ── */
+.tk-formula__side {
+  padding: 12px;
+  background: #fffdf8;
+  border: 1px solid #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03);
+}
+
+.tk-formula__sidehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 9px 1px 6px;
+  font-size: 10.5px;
+  color: var(--text-disabled);
+}
+
+.tk-formula__sidehead b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tk-formula__favfilter {
+  height: 23px;
+  padding: 0 7px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid #e6e0d4;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tk-formula__favfilter[data-active='true'] {
+  color: #8a6a2e;
+  background: #fbf3df;
+  border-color: #e4d3a9;
+}
+
+.tk-formula__common {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tk-formula__common button {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: #fbf8f1;
+  border: 1px solid #eee8dc;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tk-formula__common button:hover {
+  color: var(--accent);
+  background: #fff;
+}
+
+.tk-formula__item {
+  border-radius: 6px;
+}
+
+.tk-formula__item i {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+}
+
+.tk-formula__itemcat span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.tk-formula__detail {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03), 0 10px 26px rgba(60, 50, 40, 0.035);
+}
+
+.tk-formula__detailtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-formula__star {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+  color: #c8bfae;
+  background: transparent;
+  border: 1px solid #e5dfd3;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tk-formula__star[data-active='true'] {
+  color: #b08a3e;
+  background: #fbf3df;
+  border-color: #e4d3a9;
+}
+
+.tk-formula__nav {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  background: #f1ede4;
+  border-radius: 6px;
+}
+
+.tk-formula__nav button {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tk-formula__nav button:hover {
+  color: var(--accent);
+  background: #fff;
+}
+
+.tk-formula__expr {
+  margin: 14px 0;
+  padding: 22px 18px;
+  background:
+    radial-gradient(rgba(61, 90, 102, 0.05) 0.7px, transparent 0.7px),
+    #fbf8f1;
+  background-size: 16px 16px, auto;
+  border: 1px solid #e9e2d5;
+  border-radius: 9px;
+  overflow-x: auto;
+}
+
+.tk-formula__constants {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 9px;
+}
+
+.tk-formula__const {
+  border-radius: 6px;
+}
+
+.tk-formula__const:hover {
+  background: #fbf8f1;
+}
+
+@media (max-width: 1280px) {
+  .tk-formula {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .tk-formula__detailtools {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* ── LaTeX：符号面板 / 预览字号 ── */
+.tk-latex__edit,
+.tk-latex__previewcard {
+  background: #fffdf8;
+  border-color: #e3ddd1;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(60, 50, 40, 0.03);
+}
+
+.tk-latex__fieldhost {
+  min-height: 190px;
+  background:
+    radial-gradient(rgba(61, 90, 102, 0.05) 0.7px, transparent 0.7px),
+    #fbf8f1;
+  background-size: 16px 16px, auto;
+  border-color: #e8e2d6;
+}
+
+math-field.tk-latex__field {
+  min-height: 170px;
+}
+
+.tk-latex__palettehead {
+  margin-top: 12px;
+}
+
+.tk-latex__palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.tk-latex__palgroup {
+  padding: 7px 8px;
+  background: #fbf8f1;
+  border: 1px solid #ece6da;
+  border-radius: 7px;
+}
+
+.tk-latex__palgroup b {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--text-disabled);
+}
+
+.tk-latex__palgroup div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.tk-latex__palgroup button {
+  min-width: 27px;
+  height: 25px;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text-primary);
+  background: #fff;
+  border: 1px solid #e7e1d5;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tk-latex__palgroup button:hover {
+  color: var(--accent);
+  border-color: #cfc6b5;
+  background: #fffdf8;
+}
+
+.tk-latex__previewhead {
+  align-items: center;
+}
+
+.tk-latex__previewhead > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.tk-latex__sizes {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  background: #f1ede4;
+  border-radius: 6px;
+}
+
+.tk-latex__sizes button {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tk-latex__sizes button[data-active='true'] {
+  color: var(--accent);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(60, 50, 40, 0.1);
+}
+
+.tk-latex__preview {
+  min-height: 300px;
+  background:
+    radial-gradient(rgba(61, 90, 102, 0.045) 0.7px, transparent 0.7px),
+    #fbf8f1;
+  background-size: 18px 18px, auto;
+  border-color: #e8e2d6;
+}
+
+.tk-latex__preview--s .katex { font-size: 18px; }
+.tk-latex__preview--m .katex { font-size: 24px; }
+.tk-latex__preview--l .katex { font-size: 32px; }
+.tk-latex__preview--xl .katex { font-size: 44px; }
+
+.tk-latex__examples {
+  gap: 4px;
+}
+
+.tk-latex__examples .tk-chip {
+  border-radius: 5px;
+}
+
+@media (max-width: 1080px) {
+  .tk-latex__palette {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tk__navtext b,
+.tk__navtext i {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* 课堂环节条 + 提示卡 + 投影字号修正 */
+.tk-timer__scenesbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 10px;
+  padding: 0 2px;
+}
+
+.tk-timer__scenesbar > .tk-eyebrow {
+  flex: none;
+  color: var(--text-disabled);
+}
+
+.tk-timer__scenesbar .tk-timer__scenes {
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-timer__aside {
+  padding: 10px 12px;
+  background: #fbf8f1;
+  border: 1px solid #ece6da;
+  border-radius: 8px;
+}
+
+.tk-timer__aside b {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tk-timer__aside p {
+  margin: 5px 0 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--text-disabled);
+}
+
+html[data-timer-projection] .tk-timer__scenesbar,
+html[data-timer-projection] .tk-timer__project,
+html[data-timer-projection] .tk-timer__aside {
+  display: none;
+}
+
+html[data-timer-projection] .tk-timer__dial {
+  width: min(66vh, 640px);
+  height: min(66vh, 640px);
+}
+
+html[data-timer-projection] .tk-timer__display {
+  font-size: clamp(40px, 4.5vw, 66px);
+  letter-spacing: -0.05em;
+}
+
+html[data-timer-projection] .tk-timer__panel {
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .tk-timer__scenesbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tk-random__progressrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+}
+
+.tk-random__progressrow .tk-random__progress {
+  flex: 1;
+  height: 8px;
+  margin: 0;
+}
+
+.tk-random__progressrow > span {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
+
+
+/* 计算器压缩：保证 8 行按键在 920 高窗口里完整露出 */
+.tk-calc__display {
+  padding: 10px 14px 8px;
+}
+
+math-field.tk-calc__expr {
+  height: 44px;
+  min-height: 44px;
+}
+
+.tk-calc__exprhost {
+  min-height: 42px;
+}
+
+.tk-calc__result {
+  font-size: 38px;
+}
+
+.tk-calc__resultrow {
+  min-height: 44px;
+}
+
+.tk-calc__keys {
+  gap: 4px;
+}
+
+.tk-calc__key {
+  height: 38px;
+}
+
+.tk-calc__empty {
+  min-height: 96px;
+}
+
+.tk-calc__hlist {
+  max-height: 300px;
+}
+
+
+/* 函数图像：画布固定高度，右侧自己滚动 */
+.tk-graph__body {
+  height: calc(100vh - 340px);
+  min-height: 440px;
+  align-items: stretch;
+}
+
+.tk-graph__canvas {
+  height: 100%;
+}
+
+.tk-graph__side {
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tk-random__wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.tk-random__wait b {
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.tk-random__wait p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-disabled);
+}
+
+.tk-calc__key--eq {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tk-calc__key--eq:hover {
+  background: #314b56;
+}
+
+.tk-timer__stage {
+  min-height: 0;
+  padding: 18px 24px;
+}
+
+.tk-timer__dial {
+  width: 300px;
+  height: 300px;
+}
+
+.tk-timer__panel {
+  gap: 11px;
+}
+
+
+/* 小窗口（1366×768 笔记本上工具窗约 650 高）压缩一档 */
+@media (max-height: 780px) {
+  .tk__head {
+    flex-basis: 64px;
+  }
+  .tk__main {
+    padding: 14px 18px 18px;
+  }
+  .tk__mainhead {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+  .tk__toolno {
+    font-size: 30px;
+  }
+  .tk__tooltitle h2 {
+    font-size: 21px;
+  }
+  .tk-calc__display {
+    padding: 8px 12px 6px;
+  }
+  .tk-calc__result {
+    font-size: 32px;
+  }
+  .tk-calc__resultrow {
+    min-height: 38px;
+  }
+  math-field.tk-calc__expr {
+    height: 38px;
+    min-height: 38px;
+  }
+  .tk-calc__exprhost {
+    min-height: 36px;
+  }
+  .tk-calc__key {
+    height: 34px;
+  }
+  .tk-calc__quickbtn {
+    height: 25px;
+  }
+  .tk-calc__empty {
+    min-height: 70px;
+  }
+  .tk-timer__stage {
+    padding: 14px 18px;
+  }
+  .tk-timer__dial {
+    width: 270px;
+    height: 270px;
+  }
+  .tk-timer__display {
+    font-size: 32px;
+  }
+  .tk-timer__scenesbar {
+    margin-bottom: 8px;
+  }
+  .tk-timer__scene {
+    padding: 7px 9px;
+  }
+  .tk-timer__scenes {
+    gap: 5px;
+  }
+}
+
+
+/* 小高度：工具窗默认约 650 内容高，优先把主操作露出来 */
+@media (max-height: 780px) {
+  .tk__usage {
+    display: none;
+  }
+  .tk__mainhead {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tk__toolno {
+    font-size: 28px;
+  }
+  .tk__tooltitle h2 {
+    font-size: 20px;
+  }
+  .tk__tooltitle p {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .tk-calc__key {
+    height: 33px;
+  }
+  .tk-calc__keys {
+    gap: 3px;
+  }
+  .tk-calc__display {
+    padding: 7px 12px 5px;
+  }
+  .tk-graph__body {
+    height: calc(100vh - 300px);
+    min-height: 300px;
+  }
+  .tk-random__textarea {
+    height: 240px;
+    min-height: 240px;
+  }
+  .tk-timer__stage {
+    padding: 12px 18px;
+  }
+  .tk-timer__dial {
+    width: 260px;
+    height: 260px;
+  }
+  .tk-timer__display {
+    font-size: 30px;
+  }
+  .tk-timer__scenesbar {
+    margin-bottom: 6px;
+  }
+  .tk-timer__scene {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-height: 780px) {
+  .tk__tooltitle p {
+    display: none;
+  }
+  .tk-calc__metaline {
+    display: none;
+  }
+  .tk-calc__key {
+    height: 32px;
+  }
+  .tk-calc__keys {
+    gap: 2px;
+  }
+  .tk-calc__history {
+    max-height: 236px;
+    overflow-y: auto;
+  }
+  .tk-calc__examples {
+    display: none;
+  }
+  .tk-graph__body {
+    height: calc(100vh - 280px);
+    min-height: 260px;
+  }
+  .tk-graph__canvas {
+    min-height: 0;
+  }
+}
+
+math-field.tk-calc__expr {
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+math-field.tk-calc__expr::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.tk-calc__display {
+  overflow: hidden;
+}

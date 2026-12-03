@@ -20,7 +20,7 @@ interface Curve {
 const COLORS = ['#2f6f9f', '#9a5b4a', '#4a6b55', '#7a5f8a']
 const DEFAULT_CURVES: Curve[] = [
   { id: 1, expr: 'sin(x)', color: COLORS[0], visible: true },
-  { id: 2, expr: 'x^2/4', color: COLORS[1], visible: true },
+  { id: 2, expr: 'cos(x)', color: COLORS[1], visible: true },
 ]
 
 const TAU = Math.PI * 2
@@ -97,12 +97,111 @@ function autoYRange(items: Compiled[], x0: number, x1: number): [number, number]
   return [a - pad, b + pad]
 }
 
+
+type Crossing = { x: number; y: number; color: string; a: string; b: string }
+
+function findCrossings(items: Compiled[], x0: number, x1: number, y0: number, y1: number): Crossing[] {
+  const active = items.filter((c) => c.visible && c.fn && c.expr.trim())
+  const out: Crossing[] = []
+  for (let i = 0; i < active.length; i += 1) {
+    for (let j = i + 1; j < active.length; j += 1) {
+      const a = active[i]
+      const b = active[j]
+      let prevX = x0
+      let prevD = NaN
+      for (let k = 0; k <= 420; k += 1) {
+        const x = x0 + ((x1 - x0) * k) / 420
+        let d = NaN
+        try {
+          const ya = a.fn!.evaluate({ x }) as number
+          const yb = b.fn!.evaluate({ x }) as number
+          if (Number.isFinite(ya) && Number.isFinite(yb)) d = ya - yb
+        } catch {
+          d = NaN
+        }
+        if (Number.isFinite(d) && Number.isFinite(prevD) && Math.sign(d) !== Math.sign(prevD) && Math.abs(d) < 50) {
+          let lo = prevX
+          let hi = x
+          let flo = prevD
+          for (let step = 0; step < 34; step += 1) {
+            const mid = (lo + hi) / 2
+            let fm = NaN
+            try {
+              const ya = a.fn!.evaluate({ x: mid }) as number
+              const yb = b.fn!.evaluate({ x: mid }) as number
+              if (Number.isFinite(ya) && Number.isFinite(yb)) fm = ya - yb
+            } catch {
+              fm = NaN
+            }
+            if (!Number.isFinite(fm)) break
+            if (Math.sign(fm) === Math.sign(flo)) {
+              lo = mid
+              flo = fm
+            } else {
+              hi = mid
+            }
+          }
+          const xc = (lo + hi) / 2
+          let yc = NaN
+          try {
+            yc = a.fn!.evaluate({ x: xc }) as number
+          } catch {
+            yc = NaN
+          }
+          if (Number.isFinite(yc) && yc >= y0 && yc <= y1 && !out.some((o) => Math.abs(o.x - xc) < 1e-4)) {
+            out.push({ x: xc, y: yc, color: a.color, a: a.expr, b: b.expr })
+          }
+        }
+        prevX = x
+        prevD = d
+      }
+    }
+  }
+  return out.slice(0, 10)
+}
+
+function Spark({ expr, color }: { expr: string; color: string }) {
+  const path = useMemo(() => {
+    try {
+      const fn = compile(normalizeExpr(expr))
+      const pts: string[] = []
+      for (let i = 0; i <= 30; i += 1) {
+        const x = -Math.PI * 2 + (Math.PI * 4 * i) / 30
+        const y = fn.evaluate({ x }) as unknown
+        if (typeof y !== 'number' || !Number.isFinite(y) || Math.abs(y) > 20) {
+          pts.push('')
+          continue
+        }
+        pts.push((4 + (i / 30) * 40).toFixed(1) + ',' + (9 - Math.max(-8, Math.min(8, y)) * 0.9).toFixed(1))
+      }
+      return pts
+    } catch {
+      return []
+    }
+  }, [expr])
+  return (
+    <svg className="tk-graph__spark" viewBox="0 0 48 18" aria-hidden="true">
+      <line x1="4" y1="9" x2="44" y2="9" stroke="#e8e2d7" strokeWidth="0.7" />
+      {path.map((p, i) => {
+        if (!p || i === 0) return null
+        const prev = path[i - 1]
+        if (!prev) return null
+        const [x1, y1] = prev.split(',')
+        const [x2, y2] = p.split(',')
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+      })}
+    </svg>
+  )
+}
+
 export function GraphTool() {
   const [curves, setCurves] = useState<Curve[]>(DEFAULT_CURVES)
   const [view, setView] = useState(DEFAULT_VIEW)
   const [yAuto, setYAuto] = useState(true)
   const [size, setSize] = useState({ w: 720, h: 420 })
   const [trace, setTrace] = useState<{ x: number; y: number } | null>(null)
+  const [pinned, setPinned] = useState<{ x: number; y: number } | null>(null)
+  const [showCross, setShowCross] = useState(true)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ x: number; y: number; view: typeof DEFAULT_VIEW; moved: boolean } | null>(null)
@@ -114,6 +213,10 @@ export function GraphTool() {
   const compiled = useMemo(() => compileCurves(curves), [curves])
   const autoY = useMemo(() => autoYRange(compiled, view.x0, view.x1), [compiled, view.x0, view.x1])
   const actualY: [number, number] = yAuto ? autoY : [view.y0, view.y1]
+  const crossings = useMemo(
+    () => (showCross ? findCrossings(compiled, view.x0, view.x1, actualY[0], actualY[1]) : []),
+    [compiled, view.x0, view.x1, actualY[0], actualY[1], showCross],
+  )
 
   useEffect(() => {
     const el = wrapRef.current
@@ -244,6 +347,70 @@ export function GraphTool() {
       ctx.stroke()
     }
 
+
+    // 交点：两条可见曲线的交点，画成小圆点
+    if (showCross) {
+      for (const c of crossings) {
+        const px = sx(c.x)
+        const py = sy(c.y)
+        ctx.fillStyle = '#fffdf8'
+        ctx.strokeStyle = c.color
+        ctx.lineWidth = 1.8
+        ctx.beginPath()
+        ctx.arc(px, py, 4.2, 0, TAU)
+        ctx.fill()
+        ctx.stroke()
+        if (crossings.length <= 4) {
+          ctx.fillStyle = 'rgba(255, 253, 248, 0.92)'
+          const label = '(' + tickLabel(c.x, 1e-3) + ', ' + tickLabel(c.y, 1e-3) + ')'
+          ctx.font = "9px 'IBM Plex Mono', Consolas, monospace"
+          const tw = ctx.measureText(label).width + 8
+          const lx = Math.min(pad.l + W - tw - 2, Math.max(pad.l + 2, px + 7))
+          const ly = Math.max(pad.t + 2, py - 20)
+          ctx.fillRect(lx, ly, tw, 14)
+          ctx.fillStyle = '#3d5a66'
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(label, lx + 4, ly + 7)
+        }
+      }
+    }
+
+    // 钉住的描点：竖线 + 每条曲线的值
+    if (pinned) {
+      const px = sx(pinned.x)
+      const py = sy(pinned.y)
+      ctx.strokeStyle = 'rgba(61, 90, 102, 0.45)'
+      ctx.lineWidth = 0.9
+      ctx.setLineDash([2, 4])
+      ctx.beginPath()
+      ctx.moveTo(px, pad.t)
+      ctx.lineTo(px, pad.t + H)
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = '#3d5a66'
+      ctx.beginPath()
+      ctx.arc(px, py, 3.4, 0, TAU)
+      ctx.fill()
+      for (const item of compiled) {
+        if (!item.visible || !item.fn) continue
+        let y: number
+        try {
+          y = item.fn.evaluate({ x: pinned.x }) as number
+        } catch {
+          continue
+        }
+        if (!Number.isFinite(y) || y < y0 || y > y1) continue
+        ctx.fillStyle = '#fffdf8'
+        ctx.strokeStyle = item.color
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.arc(px, sy(y), 3.2, 0, TAU)
+        ctx.fill()
+        ctx.stroke()
+      }
+    }
+
     // 图例
     let legendY = pad.t + 10
     for (const item of compiled) {
@@ -303,7 +470,7 @@ export function GraphTool() {
         ctx.fillText(text, pad.l + 16, pad.t + H - 18)
       }
     }
-  }, [size, view, actualY, compiled, trace])
+  }, [size, view, actualY, compiled, trace, pinned, crossings, showCross])
 
   // 滚轮缩放：必须用原生监听才能 preventDefault
   useEffect(() => {
@@ -344,6 +511,7 @@ export function GraphTool() {
     setView(DEFAULT_VIEW)
     setYAuto(true)
     setTrace(null)
+    setPinned(null)
   }
 
   const exportPng = () => {
@@ -377,8 +545,9 @@ export function GraphTool() {
     const n = 5
     for (let i = 0; i < n; i += 1) list.push(view.x0 + ((view.x1 - view.x0) * i) / (n - 1))
     if (trace) list.push(trace.x)
+    if (pinned) list.push(pinned.x)
     return Array.from(new Set(list.map((x) => Number(x.toPrecision(6))))).sort((a, b) => a - b)
-  }, [view.x0, view.x1, trace])
+  }, [view.x0, view.x1, trace, pinned])
   const tableRows = tableXs.map((x) => ({
     x,
     vals: visibleCurves.map((c) => {
@@ -440,7 +609,21 @@ export function GraphTool() {
   }
 
   const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = dragRef.current
     dragRef.current = null
+    if (d && !d.moved) {
+      const r = e.currentTarget.getBoundingClientRect()
+      const px = e.clientX - r.left
+      const py = e.clientY - r.top
+      const pad = { l: 52, r: 18, t: 18, b: 34 }
+      const W = Math.max(40, r.width - pad.l - pad.r)
+      const H = Math.max(40, r.height - pad.t - pad.b)
+      if (px >= pad.l && px <= pad.l + W && py >= pad.t && py <= pad.t + H) {
+        const x = view.x0 + ((px - pad.l) / W) * (view.x1 - view.x0)
+        const y = actualY[1] - ((py - pad.t) / H) * (actualY[1] - actualY[0])
+        setPinned({ x, y })
+      }
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {
@@ -489,6 +672,11 @@ export function GraphTool() {
             <label>Y 最大<input type="number" value={Number(view.y1.toFixed(3))} onChange={(e) => setView((v) => ({ ...v, y1: Number(e.target.value) }))} /></label>
           </div>
         )}
+        <label className="tk-check">
+          <input type="checkbox" checked={showCross} onChange={(e) => setShowCross(e.target.checked)} />
+          交点
+        </label>
+        {showCross && <span className="tk-graph__crosspill">{crossings.length} 处</span>}
         <span className="tk-tip tk-graph__hint">滚轮缩放 · 拖动平移 · 悬停读数 · 双击复位</span>
       </div>
 
@@ -531,26 +719,89 @@ export function GraphTool() {
           ))}
           <div className="tk-graph__presets">
             {[
-              ['sin(x)', 'sin'],
-              ['cos(x)', 'cos'],
-              ['x^2', 'x²'],
-              ['1/x', '1/x'],
-              ['e^x', 'eˣ'],
-              ['ln(x)', 'ln'],
-              ['sqrt(x)', '√x'],
-            ].map(([expr, label]) => (
+              ['sin(x)', 'sin', '周期'],
+              ['cos(x)', 'cos', '相位'],
+              ['x^2', 'x²', '抛物线'],
+              ['1/x', '1/x', '反比例'],
+              ['e^x', 'eˣ', '增长'],
+              ['ln(x)', 'ln', '对数'],
+              ['sqrt(x)', '√x', '根式'],
+            ].map(([expr, label, kind]) => (
               <button
                 key={expr}
                 type="button"
-                className="tk-chip"
+                className="tk-graph__preset"
                 title={'把第一行函数换成 ' + expr}
                 onClick={() => setCurve(curves[0].id, { expr })}
               >
-                {label}
+                <Spark expr={expr} color={curves[0].color} />
+                <b>{label}</b>
+                <i>{kind}</i>
               </button>
             ))}
           </div>
           <p className="tk-tip">ln 为自然对数，log 为以 10 为底；三角函数用弧度。pi、e 可直接写。</p>
+
+          <div className="tk-graph__panel">
+            <div className="tk-sectionhead">
+              <b>交点</b>
+              <span>{showCross ? crossings.length + ' 个' : '已关闭'}</span>
+            </div>
+            {!showCross ? (
+              <p className="tk-muted">打开上方的「交点」开关后，会在这里列出可见曲线的交点。</p>
+            ) : crossings.length === 0 ? (
+              <p className="tk-muted">当前窗口内没有可见交点。换一个 X 范围或打开两条曲线试试。</p>
+            ) : (
+              <div className="tk-graph__crosslist">
+                {crossings.map((c, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="tk-graph__crossrow"
+                    title="把窗口移到这个交点"
+                    onClick={() => {
+                      const span = Math.max(0.8, Math.min(4, (view.x1 - view.x0) / 4))
+                      setView((v) => ({ ...v, x0: c.x - span, x1: c.x + span }))
+                      setYAuto(true)
+                    }}
+                  >
+                    <i style={{ background: c.color }} />
+                    <span>x = {tickLabel(c.x, 1e-3)}</span>
+                    <b>y = {tickLabel(c.y, 1e-3)}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {pinned && (
+            <div className="tk-graph__panel tk-graph__pin">
+              <div className="tk-sectionhead">
+                <b>描点</b>
+                <button type="button" className="tk-link" onClick={() => setPinned(null)}>清除</button>
+              </div>
+              <div className="tk-graph__pinx">x = {tickLabel(pinned.x, 1e-4)}</div>
+              <div className="tk-graph__pinvals">
+                {compiled.filter((item) => item.visible && item.fn && item.expr.trim()).map((item) => {
+                  let y: number | null = null
+                  try {
+                    const v = item.fn!.evaluate({ x: pinned.x }) as unknown
+                    if (typeof v === 'number' && Number.isFinite(v)) y = v
+                  } catch {
+                    y = null
+                  }
+                  return (
+                    <span key={item.id} className="tk-graph__pinval">
+                      <i style={{ background: item.color }} />
+                      <em>{item.expr}</em>
+                      <b>{y === null ? '—' : tickLabel(y, 1e-4)}</b>
+                    </span>
+                  )
+                })}
+              </div>
+              <p className="tk-tip">点击画布上的任意位置钉住描点；拖动画布不会清掉它。</p>
+            </div>
+          )}
 
           <div className="tk-graph__table">
             <div className="tk-graph__tablehead">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { evaluate } from 'mathjs'
+import { evaluate, fraction } from 'mathjs'
 import { formatNumber } from './data'
 import { MathField } from '../MathField'
 import { toTex } from '../MathInput'
@@ -128,6 +128,9 @@ const KEYS: Key[] = [
 export function Calculator() {
   const [expr, setExpr] = useState('')
   const [result, setResult] = useState('0')
+  const [exact, setExact] = useState('')
+  const [sci, setSci] = useState('')
+  const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const [deg, setDeg] = useState(true)
   const [memory, setMemory] = useState(0)
@@ -161,6 +164,16 @@ export function Calculator() {
       ansRef.current = value
       setResult(out)
       setError('')
+      // 课堂上 0.5 能顺手说成 1/2，比只给小数多一层
+      let ex = ''
+      try {
+        const fr = fraction(value)
+        if (fr.d > 1 && fr.d <= 20 && Math.abs(value) < 100) ex = fr.toFraction()
+      } catch {
+        /* 无理数 */
+      }
+      setExact(ex)
+      setSci(Math.abs(value) >= 1e6 || (Math.abs(value) > 0 && Math.abs(value) < 1e-4) ? value.toExponential(4) : '')
       pushHistory({ expr: exprRef.current, result: out })
     } catch (err) {
       setError('表达式有误：' + (err instanceof Error ? err.message : String(err)))
@@ -172,6 +185,8 @@ export function Calculator() {
     if (key.action === 'clear') {
       setExpr('')
       setResult('0')
+      setExact('')
+      setSci('')
       return
     }
     if (key.action === 'back') {
@@ -233,6 +248,8 @@ export function Calculator() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(result)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1400)
     } catch {
       setError('剪贴板不可用，请手动选中结果。')
     }
@@ -240,11 +257,21 @@ export function Calculator() {
 
   return (
     <div className="tk-calc">
-      <div className="tk-calc__display">
-        <div className="tk-calc__mode">
-          <span>{deg ? '角度 DEG' : '弧度 RAD'}</span>
-          {memory !== 0 && <span className="tk-calc__mem">M = {formatNumber(memory, 8)}</span>}
-          <button className="tk-link" onClick={copy} type="button">复制结果</button>
+      <section className="tk-calc__display">
+        <div className="tk-calc__tapetop">
+          <div className="tk-calc__mode">
+            <span className="tk-calc__label">算式</span>
+            <div className="tk-calc__modes" role="group" aria-label="角度单位">
+              <button type="button" data-active={deg} onClick={() => setDeg(true)}>DEG</button>
+              <button type="button" data-active={!deg} onClick={() => setDeg(false)}>RAD</button>
+            </div>
+            <span className="tk-calc__modehint">{deg ? '角度' : '弧度'}</span>
+            {memory !== 0 && <span className="tk-calc__mem">M = {formatNumber(memory, 8)}</span>}
+          </div>
+          <div className="tk-calc__tapeactions">
+            <span className="tk-calc__tapehint">Enter 计算</span>
+            <button className="tk-calc__copy" onClick={copy} type="button">{copied ? '已复制' : '复制结果'}</button>
+          </div>
         </div>
         <div className="tk-calc__exprhost" aria-label="表达式">
           <MathField
@@ -257,21 +284,32 @@ export function Calculator() {
           />
           {!expr && <span className="tk-calc__placeholder">输入表达式…</span>}
         </div>
-        <div className="tk-calc__result" aria-live="polite">{result}</div>
+        <div className="tk-calc__resultrow">
+          <span className="tk-calc__eq" aria-hidden="true">=</span>
+          <div className="tk-calc__result" aria-live="polite">{result}</div>
+        </div>
+        <div className="tk-calc__metaline">
+          {exact && <span><b>精确值</b>{exact}</span>}
+          {sci && <span><b>科学计数法</b>{sci}</span>}
+          {!exact && !sci && <span className="tk-calc__metahint">Backspace 退格 · Esc 清空 · 三角函数跟随 DEG / RAD</span>}
+        </div>
         {error && <div className="tk-error">{error}</div>}
-      </div>
+      </section>
 
       <div className="tk-calc__quick" aria-label="常用物理常量">
-        <span className="tk-calc__quicklabel">常量</span>
+        <span className="tk-calc__quicklabel">物理常量</span>
         {[
-          ['g', '9.8'],
-          ['c', '3e8'],
-          ['G', '6.674e-11'],
-          ['e⁻', '1.602e-19'],
-          ['Nₐ', '6.022e23'],
-        ].map(([label, value]) => (
-          <button key={label} type="button" className="tk-calc__quickbtn" title={'插入 ' + value} onClick={() => setExpr((v) => v + value)}>
-            {label}
+          ['g', '9.8', '重力加速度'],
+          ['c', '3e8', '光速'],
+          ['G', '6.674e-11', '万有引力常量'],
+          ['e⁻', '1.602e-19', '元电荷'],
+          ['Nₐ', '6.022e23', '阿伏加德罗常数'],
+          ['k', '1.381e-23', '玻尔兹曼常数'],
+          ['h', '6.626e-34', '普朗克常数'],
+        ].map(([label, value, name]) => (
+          <button key={label} type="button" className="tk-calc__quickbtn" title={name + ' ' + value} onClick={() => setExpr((v) => v + value)}>
+            <b>{label}</b>
+            <i>{value}</i>
           </button>
         ))}
       </div>
@@ -291,13 +329,22 @@ export function Calculator() {
         ))}
       </div>
 
-      <div className="tk-calc__history">
+      <aside className="tk-calc__history">
         <div className="tk-calc__historyhead">
-          <span>历史</span>
-          <button className="tk-link" type="button" onClick={() => setHistory([])}>清空</button>
+          <div>
+            <b>历史</b>
+            <span className="tk-calc__count">{history.length}</span>
+          </div>
+          {history.length > 0 && (
+            <button className="tk-link" type="button" onClick={() => setHistory([])}>清空</button>
+          )}
         </div>
         {history.length === 0 ? (
-          <p className="tk-muted">算过的式子会留在这里，点一下可以重新代入。</p>
+          <div className="tk-calc__empty">
+            <span className="tk-calc__emptyicon">∅</span>
+            <b>还没有算式</b>
+            <p>算过的式子会按时间留在这里，点一下就能重新代入。</p>
+          </div>
         ) : (
           <div className="tk-calc__hlist">
             {history.map((h, i) => (
@@ -308,8 +355,10 @@ export function Calculator() {
                 onClick={() => {
                   setExpr(h.expr)
                   setError('')
+                  setResult(h.result)
                 }}
               >
+                <span className="tk-calc__hno">{String(history.length - i).padStart(2, '0')}</span>
                 <span>{h.expr}</span>
                 <b>= {h.result}</b>
               </button>
@@ -317,14 +366,16 @@ export function Calculator() {
           </div>
         )}
         <div className="tk-calc__examples">
-          <div className="tk-calc__historyhead"><span>试一试</span><span>点一下填入</span></div>
-          {['sin(30)', '2^10', 'sqrt(3^2+4^2)', 'log(1000)', '5!', '1.6e-19*2'].map((ex) => (
-            <button key={ex} type="button" className="tk-calc__example" onClick={() => { setExpr(ex); setError('') }}>
-              {ex}
-            </button>
-          ))}
+          <div className="tk-calc__historyhead"><b>试一试</b><span>点一下填入</span></div>
+          <div className="tk-calc__examplegrid">
+            {['sin(30)', '2^10', 'sqrt(3^2+4^2)', 'log(1000)', '5!', '1.6e-19*2'].map((ex) => (
+              <button key={ex} type="button" className="tk-calc__example" onClick={() => { setExpr(ex); setError('') }}>
+                {ex}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </aside>
       <p className="tk-tip">键盘：数字 / 运算符直接输入，Enter 计算，Backspace 退格，Esc 清空。三角函数按 DEG / RAD 切换。</p>
     </div>
   )

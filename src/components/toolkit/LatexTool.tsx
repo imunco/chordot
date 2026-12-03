@@ -12,6 +12,22 @@ import { MathField } from '../MathField'
 
 const EXAMPLES: { name: string; tex: string }[] = [
   {
+    name: '勾股定理',
+    tex: 'a^{2}+b^{2}=c^{2}',
+  },
+  {
+    name: '正弦定理',
+    tex: '\\frac{a}{\\sin A}=\\frac{b}{\\sin B}=\\frac{c}{\\sin C}=2R',
+  },
+  {
+    name: '平抛运动',
+    tex: '\\begin{aligned} x&=v_{0}t \\\\ y&=\\tfrac{1}{2}gt^{2} \\end{aligned}',
+  },
+  {
+    name: '动能定理',
+    tex: 'W_{\\text{合}}=\\Delta E_{k}=\\tfrac{1}{2}mv_{2}^{2}-\\tfrac{1}{2}mv_{1}^{2}',
+  },
+  {
     name: '立体角',
     tex: String.raw`\Omega = \frac{A}{r^{2}} = \frac{4\pi r^{2}}{r^{2}} = 4\pi\,(sr)`,
   },
@@ -41,10 +57,18 @@ const EXAMPLES: { name: string; tex: string }[] = [
   },
 ]
 
+const PALETTE: { name: string; items: [string, string][] }[] = [
+  { name: '结构', items: [['分式', '\\frac{}{}'], ['根号', '\\sqrt{}'], ['上标', '^{}'], ['下标', '_{}'], ['括号', '\\left( \\right)']] },
+  { name: '微积分', items: [['积分', '\\int_{}^{}'], ['求和', '\\sum_{}^{}'], ['极限', '\\lim_{x \\to 0}'], ['导数', '\\frac{d}{dx}']] },
+  { name: '希腊', items: [['α', '\\alpha'], ['β', '\\beta'], ['θ', '\\theta'], ['π', '\\pi'], ['ω', '\\omega']] },
+  { name: '关系', items: [['≈', '\\approx'], ['≠', '\\ne'], ['≤', '\\le'], ['→', '\\to']] },
+]
+
 export function LatexTool() {
   const [tex, setTex] = useState(EXAMPLES[0].tex)
   const [copied, setCopied] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
+  const [size, setSize] = useState<'s' | 'm' | 'l' | 'xl'>('m')
 
   const preview = useMemo(() => {
     if (!tex.trim()) return { html: '', error: '' }
@@ -74,6 +98,22 @@ export function LatexTool() {
     }
   }
 
+  const insert = (snippet: string) => {
+    const mf = document.querySelector<HTMLElement & { insert?: (value: string) => void; getValue?: (format: string) => string }>('math-field.tk-latex__field')
+    try {
+      if (mf?.insert) {
+        mf.insert(snippet)
+        const next = mf.getValue?.('latex')
+        if (next) setTex(next)
+        mf.focus()
+        return
+      }
+    } catch {
+      /* 插入失败就退回到追加 */
+    }
+    setTex((v) => v + snippet)
+  }
+
   return (
     <div className="tk-latex">
       <div className="tk-latex__edit">
@@ -98,6 +138,30 @@ export function LatexTool() {
             placeholder="例如：\\frac{a}{b}、\\sqrt{x}"
           />
         )}
+        <div className="tk-sectionhead tk-latex__palettehead">
+          <b>符号面板</b>
+          <span>点一下插入到光标</span>
+        </div>
+        <div className="tk-latex__palette">
+          {PALETTE.map((group) => (
+            <div key={group.name} className="tk-latex__palgroup">
+              <b>{group.name}</b>
+              <div>
+                {group.items.map(([label, snippet]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insert(snippet)}
+                    title={'插入 ' + snippet}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
         <div className="tk-sectionhead tk-latex__examplehead">
           <b>示例</b>
           <span>点一下填入</span>
@@ -113,9 +177,18 @@ export function LatexTool() {
       </div>
 
       <div className="tk-latex__previewcard">
-        <div className="tk-sectionhead">
-          <b>排版预览</b>
-          <span>{tex.trim() ? 'KaTeX' : '等待输入'}</span>
+        <div className="tk-sectionhead tk-latex__previewhead">
+          <div>
+            <b>排版预览</b>
+            <span>{tex.trim() ? 'KaTeX' : '等待输入'}</span>
+          </div>
+          <div className="tk-latex__sizes" role="group" aria-label="预览字号">
+            {([['s', '小'], ['m', '中'], ['l', '大'], ['xl', '投影']] as const).map(([id, label]) => (
+              <button key={id} type="button" data-active={size === id} onClick={() => setSize(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         {!tex.trim() ? (
           <div className="tk-latex__empty">在左侧写一条 LaTeX 公式，这里会实时排版。</div>
@@ -125,7 +198,7 @@ export function LatexTool() {
             <span>{preview.error}</span>
           </div>
         ) : (
-          <div className="tk-latex__preview" aria-live="polite" dangerouslySetInnerHTML={{ __html: preview.html }} />
+          <div className={'tk-latex__preview tk-latex__preview--' + size} aria-live="polite" dangerouslySetInnerHTML={{ __html: preview.html }} />
         )}
         <p className="tk-latex__hint">预览使用与教材公式相同的 KaTeX 字体，适合直接截图或对照排版。</p>
       </div>

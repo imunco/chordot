@@ -57,6 +57,7 @@ export function TimerTool() {
   const [laps, setLaps] = useState<Lap[]>([])
   const [sound, setSound] = useState(true)
   const [finished, setFinished] = useState(false)
+  const [projection, setProjection] = useState(false)
   const [hms, setHms] = useState({ h: '0', m: '5', s: '0' })
   const startRef = useRef(0)
   const baseRef = useRef(0)
@@ -206,6 +207,41 @@ export function TimerTool() {
   const circumference = 2 * Math.PI * 51
   const display = mode === 'stopwatch' ? formatStopwatch(elapsed) : formatCountdown(remaining)
 
+  useEffect(() => {
+    if (projection) document.documentElement.dataset.timerProjection = '1'
+    else delete document.documentElement.dataset.timerProjection
+    return () => {
+      delete document.documentElement.dataset.timerProjection
+    }
+  }, [projection])
+
+  useEffect(() => {
+    const api = window.chordot
+    if (!api?.setFullscreen) return
+    void api.setFullscreen(projection)
+    return () => {
+      if (projection) void api.setFullscreen(false)
+    }
+  }, [projection])
+
+  useEffect(() => {
+    if (!projection) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setProjection(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [projection])
+
+  const endLabel = useMemo(() => {
+    if (mode !== 'countdown') return '—'
+    const at = new Date(Date.now() + Math.max(0, remaining))
+    return String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0')
+  }, [mode, remaining])
+
   const lapStats = useMemo(() => {
     if (laps.length < 2) return { best: -1, worst: -1 }
     let best = 0
@@ -223,7 +259,12 @@ export function TimerTool() {
   const worst = lapStats.worst >= 0 ? formatStopwatch(laps[lapStats.worst].split) : '—'
 
   return (
-    <div className="tk-timer">
+    <div className="tk-timer" data-projection={projection}>
+      {projection && (
+        <button type="button" className="tk-timer__exit" onClick={() => setProjection(false)}>
+          退出投影 · Esc
+        </button>
+      )}
       <div className="tk-timer__top">
         <div className="tk-timer__modes">
           <div className="tk-seg" role="tablist" aria-label="计时模式">
@@ -238,8 +279,31 @@ export function TimerTool() {
         </label>
       </div>
 
+      <div className="tk-timer__scenesbar">
+        <span className="tk-eyebrow">课堂环节</span>
+        <div className="tk-timer__scenes">
+          {[
+            { m: 3, label: '讨论', hint: '3 分钟' },
+            { m: 5, label: '练习', hint: '5 分钟' },
+            { m: 10, label: '小测', hint: '10 分钟' },
+            { m: 45, label: '考试', hint: '45 分钟' },
+          ].map((s) => (
+            <button
+              key={s.m}
+              type="button"
+              className="tk-timer__scene"
+              data-active={mode === 'countdown' && duration === s.m * 60000}
+              onClick={() => preset(s.m)}
+            >
+              <b>{s.label}</b>
+              <span>{s.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="tk-timer__stage">
-        <div className="tk-timer__dial" data-done={finished} data-running={running}>
+        <div className="tk-timer__dial" data-done={finished} data-running={running} data-warning={mode === 'countdown' && !finished && remaining <= 10000 && remaining > 0}>
           <svg viewBox="0 0 128 128" className="tk-timer__ring" aria-hidden="true">
             <g className="tk-timer__ticks">
               {Array.from({ length: 60 }, (_, i) => {
@@ -292,6 +356,9 @@ export function TimerTool() {
               </button>
               <button type="button" className="tk-btn" onClick={reset}>归零</button>
               {mode === 'stopwatch' && <button type="button" className="tk-btn" onClick={lap} disabled={!running && elapsed === 0}>计次</button>}
+              <button type="button" className="tk-btn tk-timer__project" onClick={() => setProjection((v) => !v)}>
+                {projection ? '退出投影' : '投影'}
+              </button>
             </div>
           </div>
 
@@ -335,6 +402,10 @@ export function TimerTool() {
                 <label className="tk-field tk-field--inline"><span>分</span><input className="tk-input tk-input--tiny" value={hms.m} onChange={(e) => setHms((v) => ({ ...v, m: e.target.value }))} inputMode="numeric" /></label>
                 <label className="tk-field tk-field--inline"><span>秒</span><input className="tk-input tk-input--tiny" value={hms.s} onChange={(e) => setHms((v) => ({ ...v, s: e.target.value }))} inputMode="numeric" /></label>
                 <button type="button" className="tk-btn" onClick={applyHms}>设为倒计时</button>
+              </div>
+              <div className="tk-timer__endrow">
+                <div><span>预计结束</span><b>{endLabel}</b></div>
+                <div><span>设定时长</span><b>{formatCountdown(duration)}</b></div>
               </div>
             </div>
           )}
